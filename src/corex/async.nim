@@ -11,14 +11,13 @@
 ##   guaranteeing zero heap allocations on the hot completion path.
 ## - Zero exceptions: All APIs return `Result[T, int32]` and invoke `raises: []` callbacks.
 
-import std/widestrs
-import std/atomics
-import ./result
-import ./memory
-import ./allocators
-import ./concurrency
-
 when defined(windows):
+  import std/widestrs
+  import std/atomics
+  import ./result
+  import ./memory
+  import ./allocators
+  import ./concurrency
   import ./platform/windows/win32_iocp
   export win32_iocp.HANDLE, win32_iocp.INVALID_HANDLE_VALUE, win32_iocp.OVERLAPPED,
          win32_iocp.OVERLAPPED_ENTRY, win32_iocp.OverlappedCallback, win32_iocp.OverlappedCtx,

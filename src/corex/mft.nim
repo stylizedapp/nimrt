@@ -12,8 +12,6 @@ when defined(windows):
   import ./platform/windows/win32_mft
   export win32_mft
 else:
-  import ./result
-
   const
     MFT_RECORD_SIZE* = 1024
     MFT_SECTOR_SIZE* = 512
