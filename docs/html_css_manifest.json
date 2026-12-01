@@ -40,6 +40,8 @@
       "button",
       "input",
       "textarea",
+      "select",
+      "option",
       "hr",
       "br"
     ],

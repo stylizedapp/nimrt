@@ -109,6 +109,18 @@ proc main() =
     doAssert snap == snap2
     echo "  [PASS] 5. Golden HTML+CSS -> UiTree snapshot verified with 0 leaks."
 
+  testWithLeakCheck("6. README Compatibility Table Matches Manifest"):
+    let readme = readFile("README.md").replace("\r\n", "\n")
+    const BeginM = "<!-- BEGIN:HTML_CSS_COMPAT_TABLE -->"
+    const EndM = "<!-- END:HTML_CSS_COMPAT_TABLE -->"
+    let bIdx = readme.find(BeginM)
+    let eIdx = readme.find(EndM)
+    doAssert bIdx >= 0 and eIdx > bIdx, "README.md missing HTML_CSS_COMPAT_TABLE markers"
+    let current = readme[bIdx + BeginM.len ..< eIdx].strip()
+    let expected = buildHtmlCssCompatTable().replace("\r\n", "\n").strip()
+    doAssert current == expected, "README.md HTML/CSS compatibility table diverges from docs/html_css_manifest.json"
+    echo "  [PASS] 6. README compatibility table matches manifest with 0 leaks."
+
   echo "================================================================="
   echo ">>> [SUCCESS] ALL MANIFEST & GOLDEN TESTS PASSED WITH 0 LEAKS! <<<"
   echo "================================================================="
