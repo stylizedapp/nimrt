@@ -77,6 +77,13 @@ jobs:
         shell: pwsh
         run: nimble test_all
 
+      - name: Run Component SDK & Leak Self-Check suites
+        shell: pwsh
+        run: |
+          nim c -r tests/test_component_sdk.nim
+          nim c -r tests/test_leak_check.nim
+          nim c -d:release -r tests/test_leak_check.nim
+
       - name: Run algx checked tests (-d:algxChecked)
         shell: pwsh
         run: |
