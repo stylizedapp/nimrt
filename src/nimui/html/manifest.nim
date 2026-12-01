@@ -57,7 +57,8 @@ const
 
   SupportedCssSelectors* = [
     "*", "tag", ".class", "#id", "A B (descendant)", "A > B (direct-child)",
-    ":hover", ":active", ":focus", ":focus-visible", ":focus-within", ":disabled", ":root"
+    ":hover", ":active", ":focus", ":focus-visible", ":focus-within", ":disabled", ":root",
+    ":first-child", ":last-child", ":nth-child()"
   ]
 
   ParsedOnlyCssSelectors* = [
@@ -65,13 +66,13 @@ const
   ]
 
   UnsupportedCssSelectors* = [
-    ":has()", ":is()", ":where()", ":nth-child()", ":first-child", ":last-child",
+    ":has()", ":is()", ":where()",
     "::before", "::after", "[attr]", "A + B", "A ~ B"
   ]
 
   SupportedCssProperties* = [
     "display (block|flex|inline|inline-block|none)",
-    "flex-direction", "justify-content", "align-items", "align-self", "flex", "flex-grow", "flex-basis",
+    "flex-direction", "flex-wrap", "justify-content", "align-items", "align-self", "flex", "flex-grow", "flex-basis",
     "gap", "row-gap", "column-gap",
     "width", "height", "min-width", "max-width", "min-height", "max-height",
     "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
@@ -86,7 +87,7 @@ const
 
   ParsedOnlyCssProperties* = [
     "position", "top", "right", "bottom", "left",
-    "flex-wrap", "flex-shrink",
+    "flex-shrink",
     "font-weight", "font-family", "line-height",
     "cursor", "text-overflow", "white-space",
     "list-style", "list-style-type",
@@ -151,7 +152,7 @@ proc classifyCssSelector*(rawSel: string): FeatureSupportLevel {.raises: [].} =
   let low = htmlToLowerAscii(htmlStripAscii(rawSel))
   if startsWithAscii(low, ":has(") or low == ":has" or
      startsWithAscii(low, ":is(") or startsWithAscii(low, ":where(") or
-     startsWithAscii(low, ":nth-") or startsWithAscii(low, "::") or
+     startsWithAscii(low, ":nth-of-type") or startsWithAscii(low, "::") or
      startsWithAscii(low, "["):
     return fslUnsupported
   fslSupported

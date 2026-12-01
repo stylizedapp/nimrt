@@ -1308,6 +1308,65 @@ proc testRichInputAndRasterizer(atlas: FontAtlas) =
     doAssert inst.clipRect[2] == 1200'u16 and inst.clipRect[3] == 900'u16
     echo "  [PASS] 6.4 High-DPI (150%) physical layout & draw instance scaling verified."
 
+  testWithLeakCheck("6.5 FlexWrap (wrap, wrap-reverse, row & column) Coordinate Geometry"):
+    # 1. Row wrap with fitContent height
+    block rowWrap:
+      var tree = initUiTree(testAlloc)
+      defer: tree.destroy()
+      let root = Box(tree, width = fixed(250.0f), height = fitContent(), padding = 10.0f, gap = 10.0f, direction = fdRow)
+      tree.nodes[root].flexWrap = fwWrap
+      tree.nodes[root].crossGap = 15.0f
+      tree.rootId = root
+      let c0 = Box(tree, parent = root, width = fixed(100.0f), height = fixed(30.0f))
+      let c1 = Box(tree, parent = root, width = fixed(100.0f), height = fixed(30.0f))
+      let c2 = Box(tree, parent = root, width = fixed(100.0f), height = fixed(40.0f))
+      let c3 = Box(tree, parent = root, width = fixed(100.0f), height = fixed(20.0f))
+      tree.layoutTree(400.0f, 400.0f, atlas)
+
+      doAssert approxEq(tree.nodes[c0].computedRect.x, 10.0f) and approxEq(tree.nodes[c0].computedRect.y, 10.0f)
+      doAssert approxEq(tree.nodes[c1].computedRect.x, 120.0f) and approxEq(tree.nodes[c1].computedRect.y, 10.0f)
+      doAssert approxEq(tree.nodes[c2].computedRect.x, 10.0f) and approxEq(tree.nodes[c2].computedRect.y, 55.0f)
+      doAssert approxEq(tree.nodes[c3].computedRect.x, 120.0f) and approxEq(tree.nodes[c3].computedRect.y, 55.0f)
+      doAssert approxEq(tree.nodes[root].computedRect.h, 105.0f)
+
+    # 2. Row wrap-reverse inside fixed height
+    block rowWrapReverse:
+      var tree = initUiTree(testAlloc)
+      defer: tree.destroy()
+      let root = Box(tree, width = fixed(250.0f), height = fixed(120.0f), padding = 10.0f, gap = 10.0f, direction = fdRow)
+      tree.nodes[root].flexWrap = fwWrapReverse
+      tree.nodes[root].crossGap = 10.0f
+      tree.rootId = root
+      let c0 = Box(tree, parent = root, width = fixed(100.0f), height = fixed(30.0f))
+      let c1 = Box(tree, parent = root, width = fixed(100.0f), height = fixed(30.0f))
+      let c2 = Box(tree, parent = root, width = fixed(100.0f), height = fixed(30.0f))
+      tree.layoutTree(400.0f, 400.0f, atlas)
+
+      # innerBottom = 10 + 100 = 110; line 0 at y = 110 - 30 = 80; line 1 at y = 80 - 10 - 30 = 40
+      doAssert approxEq(tree.nodes[c0].computedRect.x, 10.0f) and approxEq(tree.nodes[c0].computedRect.y, 80.0f)
+      doAssert approxEq(tree.nodes[c1].computedRect.x, 120.0f) and approxEq(tree.nodes[c1].computedRect.y, 80.0f)
+      doAssert approxEq(tree.nodes[c2].computedRect.x, 10.0f) and approxEq(tree.nodes[c2].computedRect.y, 40.0f)
+
+    # 3. Column wrap
+    block colWrap:
+      var tree = initUiTree(testAlloc)
+      defer: tree.destroy()
+      let root = Box(tree, width = fitContent(), height = fixed(90.0f), padding = 5.0f, gap = 10.0f, direction = fdColumn)
+      tree.nodes[root].flexWrap = fwWrap
+      tree.nodes[root].crossGap = 12.0f
+      tree.rootId = root
+      let c0 = Box(tree, parent = root, width = fixed(60.0f), height = fixed(35.0f))
+      let c1 = Box(tree, parent = root, width = fixed(60.0f), height = fixed(35.0f))
+      let c2 = Box(tree, parent = root, width = fixed(60.0f), height = fixed(35.0f))
+      tree.layoutTree(400.0f, 400.0f, atlas)
+
+      doAssert approxEq(tree.nodes[c0].computedRect.x, 5.0f) and approxEq(tree.nodes[c0].computedRect.y, 5.0f)
+      doAssert approxEq(tree.nodes[c1].computedRect.x, 5.0f) and approxEq(tree.nodes[c1].computedRect.y, 50.0f)
+      doAssert approxEq(tree.nodes[c2].computedRect.x, 77.0f) and approxEq(tree.nodes[c2].computedRect.y, 5.0f)
+      doAssert approxEq(tree.nodes[root].computedRect.w, 142.0f)
+
+    echo "  [PASS] 6.5 FlexWrap (wrap, wrap-reverse, row & column) geometry verified."
+
 # =============================================================================
 # Test Runner Main Entry
 # =============================================================================

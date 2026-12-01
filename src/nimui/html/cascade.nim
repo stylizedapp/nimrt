@@ -592,6 +592,71 @@ proc parseBoxShadows*(raw: string): seq[CssBoxShadow] {.raises: [].} =
 # Selectors, Media Queries, Declarations & Stylesheet Parsing
 # =============================================================================
 
+proc parseSignedIntStrict(s: string): Option[int] {.raises: [].} =
+  if s.len == 0 or s.len > 10:
+    return none[int]()
+  var idx = 0
+  var sign = 1
+  if s[0] == '+':
+    inc idx
+  elif s[0] == '-':
+    sign = -1
+    inc idx
+  if idx >= s.len:
+    return none[int]()
+  var acc = 0
+  while idx < s.len:
+    let c = s[idx]
+    if c < '0' or c > '9':
+      return none[int]()
+    if acc > 100_000_000:
+      return none[int]()
+    acc = acc * 10 + (ord(c) - ord('0'))
+    inc idx
+  some(sign * acc)
+
+proc parseNthChildExpr*(raw: string): Option[tuple[a, b: int]] {.raises: [].} =
+  ## Parses CSS An+B expressions (`odd`, `even`, `2`, `2n+1`, `-n+2`, `3n-1`, etc.).
+  var s = ""
+  for c in raw:
+    if c notin {' ', '\t', '\r', '\n', '\f'}:
+      s.add(if c >= 'A' and c <= 'Z': chr(ord(c) + 32) else: c)
+  if s.len == 0 or s.len > 32:
+    return none[tuple[a, b: int]]()
+  if s == "odd":
+    return some((2, 1))
+  if s == "even":
+    return some((2, 0))
+  let nPos = s.find('n')
+  if nPos < 0:
+    let bOpt = parseSignedIntStrict(s)
+    if bOpt.isNone:
+      return none[tuple[a, b: int]]()
+    return some((0, bOpt.get()))
+
+  let aPart = s[0 ..< nPos]
+  let bPart = if nPos + 1 < s.len: s[nPos + 1 .. ^1] else: ""
+  var aVal = 1
+  if aPart == "" or aPart == "+":
+    aVal = 1
+  elif aPart == "-":
+    aVal = -1
+  else:
+    let aOpt = parseSignedIntStrict(aPart)
+    if aOpt.isNone:
+      return none[tuple[a, b: int]]()
+    aVal = aOpt.get()
+
+  var bVal = 0
+  if bPart.len > 0:
+    if bPart[0] != '+' and bPart[0] != '-':
+      return none[tuple[a, b: int]]()
+    let bOpt = parseSignedIntStrict(bPart)
+    if bOpt.isNone:
+      return none[tuple[a, b: int]]()
+    bVal = bOpt.get()
+  some((aVal, bVal))
+
 proc parseSimpleSelector(raw: string): Option[CssSimpleSelector] {.raises: [].} =
   let s = htmlStripAscii(raw)
   if s.len == 0:
@@ -667,12 +732,30 @@ proc parseSimpleSelector(raw: string): Option[CssSimpleSelector] {.raises: [].} 
       sel.id = ident
     of ':':
       let p = htmlToLowerAscii(ident)
-      case p
-      of "hover": sel.pseudo = cpkHover
-      of "active": sel.pseudo = cpkActive
-      of "focus", "focus-visible", "focus-within": sel.pseudo = cpkFocus
-      of "disabled": sel.pseudo = cpkDisabled
-      of "root": sel.pseudo = cpkRoot
+      if p == "hover":
+        sel.pseudo = cpkHover
+      elif p == "active":
+        sel.pseudo = cpkActive
+      elif p in ["focus", "focus-visible", "focus-within"]:
+        sel.pseudo = cpkFocus
+      elif p == "disabled":
+        sel.pseudo = cpkDisabled
+      elif p == "root":
+        sel.pseudo = cpkRoot
+      elif p == "first-child":
+        sel.structuralPseudo = cspFirstChild
+      elif p == "last-child":
+        sel.structuralPseudo = cspLastChild
+      elif htmlStartsWithAscii(p, "nth-child(") and p.len >= 11 and p[^1] == ')':
+        let abOpt = parseNthChildExpr(p[10 ..< p.len - 1])
+        if abOpt.isSome:
+          let ab = abOpt.get()
+          sel.structuralPseudo = cspNthChild
+          sel.nthA = ab.a
+          sel.nthB = ab.b
+        else:
+          sel.pseudo = cpkUnknown
+          sel.rawPseudo = ":" & ident
       else:
         sel.pseudo = cpkUnknown
         sel.rawPseudo = ":" & ident
@@ -733,6 +816,8 @@ proc parseComplexSelector(raw: string): Option[CssSelector] {.raises: [].} =
     if p.tag.len > 0:
       spec += 1
     if p.pseudo != cpkNone:
+      spec += 100
+    if p.structuralPseudo != cspNone:
       spec += 100
 
   some(CssSelector(parts: parts, directChild: directChild, specificity: spec))
@@ -1128,8 +1213,40 @@ proc matchesSimpleInDoc(doc: HtmlDoc, nodeIdx: int, simp: CssSimpleSelector): bo
     return false
   if simp.pseudo == cpkRoot:
     if docHasHtmlRoot(doc):
-      return node.tag == "html"
-    return node.parent == 0
+      if node.tag != "html":
+        return false
+    elif node.parent != 0:
+      return false
+  if simp.structuralPseudo != cspNone:
+    let parentIdx = node.parent
+    if parentIdx < 0 or parentIdx >= doc.nodes.len:
+      return false
+    var elemIdx = 0
+    var elemCount = 0
+    for cIdx in doc.nodes[parentIdx].children:
+      if cIdx >= 0 and cIdx < doc.nodes.len and doc.nodes[cIdx].kind == hnkElement:
+        inc elemCount
+        if cIdx == nodeIdx:
+          elemIdx = elemCount
+    if elemIdx <= 0:
+      return false
+    case simp.structuralPseudo
+    of cspNone:
+      discard
+    of cspFirstChild:
+      if elemIdx != 1:
+        return false
+    of cspLastChild:
+      if elemIdx != elemCount:
+        return false
+    of cspNthChild:
+      if simp.nthA == 0:
+        if elemIdx != simp.nthB:
+          return false
+      else:
+        let diff = elemIdx - simp.nthB
+        if (diff mod simp.nthA) != 0 or (diff div simp.nthA) < 0:
+          return false
   true
 
 proc matchesSelector*(doc: HtmlDoc, nodeIdx: int, sel: CssSelector): bool {.raises: [].} =

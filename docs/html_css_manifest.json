@@ -116,7 +116,10 @@
       ":focus-visible",
       ":focus-within",
       ":disabled",
-      ":root"
+      ":root",
+      ":first-child",
+      ":last-child",
+      ":nth-child()"
     ],
     "parsedOnly": [
       "@media (min-width, max-width, prefers-color-scheme)"
@@ -125,9 +128,6 @@
       ":has()",
       ":is()",
       ":where()",
-      ":nth-child()",
-      ":first-child",
-      ":last-child",
       "::before",
       "::after",
       "[attr]",
@@ -139,6 +139,7 @@
     "supported": [
       "display (block|flex|inline|inline-block|none)",
       "flex-direction",
+      "flex-wrap",
       "justify-content",
       "align-items",
       "align-self",
@@ -193,7 +194,6 @@
       "right",
       "bottom",
       "left",
-      "flex-wrap",
       "flex-shrink",
       "font-weight",
       "font-family",

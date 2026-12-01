@@ -26,6 +26,11 @@ type
     fdRow
     fdColumn
 
+  FlexWrap* = enum
+    fwNoWrap
+    fwWrap
+    fwWrapReverse
+
   SizeModeKind* = enum
     smFixed
     smFlexGrow
@@ -61,8 +66,10 @@ type
     parent*: SlabId
     children*: SmallVec[SlabId, 8]
     direction*: FlexDirection
+    flexWrap*: FlexWrap
     padding*: array[4, float32] # [top, right, bottom, left]
     gap*: float32
+    crossGap*: float32
     widthMode*: SizeMode
     heightMode*: SizeMode
     alignItems*: AlignItems
@@ -185,8 +192,10 @@ proc createNode*(tree: var UiTree, kind: NodeKind): SlabId {.raises: [].} =
     parent: SlabId(-1'i32),
     children: initSmallVec[SlabId, 8](tree.allocator),
     direction: fdColumn,
+    flexWrap: fwNoWrap,
     padding: [0.0f, 0.0f, 0.0f, 0.0f],
     gap: 0.0f,
+    crossGap: -1.0f,
     widthMode: fitContent(),
     heightMode: fitContent(),
     alignItems: aiStart,
@@ -397,6 +406,158 @@ proc layoutNode*(
   let innerY = y + nodePtr.padding[0] # top
   let innerW = max(0.0f, actualW - nodePtr.padding[3] - nodePtr.padding[1])
   let innerH = max(0.0f, actualH - nodePtr.padding[0] - nodePtr.padding[2])
+
+  if nodePtr.flexWrap != fwNoWrap:
+    let mainGap = nodePtr.gap
+    let lineGap = if nodePtr.crossGap >= 0.0f: nodePtr.crossGap else: nodePtr.gap
+    let isRow = nodePtr.direction == fdRow
+    let availMain = if isRow: innerW else: innerH
+
+    type FlexLine = object
+      startIdx: int
+      endIdx: int
+      fixedMain: float32
+      flexWeight: float32
+      maxCross: float32
+
+    var lines: seq[FlexLine] = @[]
+    var curStart = 0
+    var curMain = 0.0f
+    var curFixed = 0.0f
+    var curFlex = 0.0f
+    var curMaxCross = 0.0f
+
+    for i in 0 ..< childCount:
+      let childId = nodePtr.children[i]
+      template cn: untyped = tree.nodes[childId]
+      let cMain = if isRow: cn.intrinsicSize.w else: cn.intrinsicSize.h
+      let cCross = if isRow: cn.intrinsicSize.h else: cn.intrinsicSize.w
+      let cFlex = if isRow: (if cn.widthMode.kind == smFlexGrow: cn.widthMode.val else: 0.0f)
+                  else: (if cn.heightMode.kind == smFlexGrow: cn.heightMode.val else: 0.0f)
+      let addedGap = if i > curStart: mainGap else: 0.0f
+
+      if i > curStart and (curMain + addedGap + cMain > availMain + 0.001f):
+        lines.add(FlexLine(
+          startIdx: curStart,
+          endIdx: i,
+          fixedMain: curFixed,
+          flexWeight: curFlex,
+          maxCross: curMaxCross
+        ))
+        curStart = i
+        curMain = cMain
+        curFixed = if cFlex > 0.0f: 0.0f else: cMain
+        curFlex = cFlex
+        curMaxCross = cCross
+      else:
+        curMain += addedGap + cMain
+        if cFlex > 0.0f:
+          curFlex += cFlex
+        else:
+          curFixed += cMain
+        if cCross > curMaxCross:
+          curMaxCross = cCross
+
+    lines.add(FlexLine(
+      startIdx: curStart,
+      endIdx: childCount,
+      fixedMain: curFixed,
+      flexWeight: curFlex,
+      maxCross: curMaxCross
+    ))
+
+    var totalCross = 0.0f
+    for li in 0 ..< lines.len:
+      if li > 0:
+        totalCross += lineGap
+      totalCross += lines[li].maxCross
+
+    if isRow and nodePtr.heightMode.kind == smFitContent:
+      actualH = totalCross + nodePtr.padding[0] + nodePtr.padding[2]
+      nodePtr.computedRect.h = actualH
+      nodePtr.contentHeight = actualH
+    elif (not isRow) and nodePtr.widthMode.kind == smFitContent:
+      actualW = totalCross + nodePtr.padding[3] + nodePtr.padding[1]
+      nodePtr.computedRect.w = actualW
+
+    let effInnerW = max(0.0f, actualW - nodePtr.padding[3] - nodePtr.padding[1])
+    let effInnerH = max(0.0f, actualH - nodePtr.padding[0] - nodePtr.padding[2])
+    let availCross = if isRow: effInnerH else: effInnerW
+
+    if lines.len == 1 and nodePtr.alignItems == aiStretch and availCross > lines[0].maxCross:
+      lines[0].maxCross = availCross
+
+    var curCross = if nodePtr.flexWrap == fwWrapReverse:
+      (if isRow: innerY + effInnerH else: innerX + effInnerW)
+    else:
+      (if isRow: innerY else: innerX)
+
+    for li in 0 ..< lines.len:
+      let line = lines[li]
+      let lineCount = line.endIdx - line.startIdx
+      let lineGaps = if lineCount > 1: float32(lineCount - 1) * mainGap else: 0.0f
+      let lineRemaining = max(0.0f, availMain - line.fixedMain - lineGaps)
+
+      var startOffset = 0.0f
+      var effectiveGap = mainGap
+      if line.flexWeight == 0.0f and lineRemaining > 0.0f:
+        case nodePtr.justifyContent
+        of jcStart: startOffset = 0.0f
+        of jcCenter: startOffset = lineRemaining * 0.5f
+        of jcEnd: startOffset = lineRemaining
+        of jcSpaceBetween:
+          if lineCount > 1:
+            effectiveGap = mainGap + lineRemaining / float32(lineCount - 1)
+
+      let lineCrossPos = if nodePtr.flexWrap == fwWrapReverse:
+        curCross - line.maxCross
+      else:
+        curCross
+
+      var lineCurMain = if isRow:
+        innerX + startOffset
+      else:
+        innerY + startOffset - nodePtr.scrollOffset
+
+      for ci in line.startIdx ..< line.endIdx:
+        let childId = nodePtr.children[ci]
+        template childNode: untyped = tree.nodes[childId]
+        var childW = childNode.intrinsicSize.w
+        var childH = childNode.intrinsicSize.h
+
+        if isRow:
+          if childNode.widthMode.kind == smFlexGrow and line.flexWeight > 0.0f:
+            childW = (childNode.widthMode.val / line.flexWeight) * lineRemaining
+          var childY = lineCrossPos
+          if childNode.heightMode.kind == smFlexGrow or nodePtr.alignItems == aiStretch:
+            childH = line.maxCross
+          else:
+            case nodePtr.alignItems
+            of aiStart, aiStretch: childY = lineCrossPos
+            of aiCenter: childY = lineCrossPos + (line.maxCross - childH) * 0.5f
+            of aiEnd: childY = lineCrossPos + (line.maxCross - childH)
+          layoutNode(tree, childId, lineCurMain, childY, childW, childH, clip, depth + 1)
+          lineCurMain += childW + effectiveGap
+        else:
+          if childNode.heightMode.kind == smFlexGrow and line.flexWeight > 0.0f:
+            childH = (childNode.heightMode.val / line.flexWeight) * lineRemaining
+          var childX = lineCrossPos
+          if childNode.widthMode.kind == smFlexGrow or nodePtr.alignItems == aiStretch:
+            childW = line.maxCross
+          else:
+            case nodePtr.alignItems
+            of aiStart, aiStretch: childX = lineCrossPos
+            of aiCenter: childX = lineCrossPos + (line.maxCross - childW) * 0.5f
+            of aiEnd: childX = lineCrossPos + (line.maxCross - childW)
+          layoutNode(tree, childId, childX, lineCurMain, childW, childH, clip, depth + 1)
+          lineCurMain += childH + effectiveGap
+
+      if nodePtr.flexWrap == fwWrapReverse:
+        curCross = lineCrossPos - lineGap
+      else:
+        curCross += line.maxCross + lineGap
+
+    return
 
   let totalGaps = if childCount > 1: float32(childCount - 1) * nodePtr.gap else: 0.0f
 
