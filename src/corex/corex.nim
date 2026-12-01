@@ -47,5 +47,6 @@ import ./unicode
 import ./async
 import ./mft
 import ./signals
+import ./app_paths
 
-export result, adt, allocators, memory, containers, concurrency, traits, testing, io, fs, bufmap, slab, stringarena, arc, diagnostic, smallvec, interner, bitops, unicode, async, mft, signals
+export result, adt, allocators, memory, containers, concurrency, traits, testing, io, fs, bufmap, slab, stringarena, arc, diagnostic, smallvec, interner, bitops, unicode, async, mft, signals, app_paths
