@@ -40,11 +40,24 @@ $cur_cnt  = (Get-Content nim_ecosystem.nimble | Select-String 'exec "nim c').Cou
 if ($cur_cnt -lt $base_cnt) { $fail += "Число exec nim c в nimble упало: $base_cnt -> $cur_cnt" }
 
 # 5. Каждый tests/test_*.nim должен быть в nimble или в tools/guard_baseline.json (allowlist с причиной)
-$allowList = (Get-Content tools/guard_baseline.json | ConvertFrom-Json).unreferencedTests
+$baselineJson = Get-Content tools/guard_baseline.json | ConvertFrom-Json
+$allowList = $baselineJson.unreferencedTests
 $nimble = Get-Content nim_ecosystem.nimble -Raw
 Get-ChildItem tests -Filter test_*.nim | ForEach-Object {
   if ($nimble -notmatch [regex]::Escape($_.Name) -and ($allowList.PSObject.Properties.Name -notcontains $_.Name)) {
     $fail += "Тест не подключён к nimble: $($_.Name)" } }
+
+# 6. Ратчет небезопасного кода (tools/count_unsafe.nim)
+if (($baselineJson.PSObject.Properties.Name -contains 'unsafeCounts') -and (Test-Path tools/count_unsafe.nim)) {
+  $prevEap = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  $cuOut = & nim c --verbosity:0 -r tools/count_unsafe.nim --check 2>&1
+  $cuExit = $LASTEXITCODE
+  $ErrorActionPreference = $prevEap
+  if ($cuExit -ne 0) {
+    $fail += "Рост счётчика небезопасного кода (count_unsafe.nim): $($cuOut -join ' | ')"
+  }
+}
 
 if ($allow) { Write-Host "guard-allow (на ручной ревью):"; $allow | ForEach-Object { Write-Host "  $_" } }
 if ($fail) { Write-Host "GUARD FAIL:"; $fail | ForEach-Object { Write-Host "  $_" }; exit 1 }
