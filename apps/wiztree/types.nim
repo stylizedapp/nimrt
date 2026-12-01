@@ -296,21 +296,24 @@ proc `=destroy`*(tree: var Tree) {.raises: [].} =
   `=destroy`(tree.parentFrns)
 
 proc `=wasMoved`*(tree: var Tree) {.inline, raises: [].} =
-  ## ARC/ORC move hook resets all internal handles to moved state.
-  tree.stringArena = ArenaAllocator()
+  ## ARC/ORC move hook resets all internal handles to moved state without freeing transferred ownership.
+  tree.stringArena.backing = nil
+  tree.stringArena.capacity = 0
+  tree.stringArena.offset = 0
+  tree.stringArena.peakUsed = 0
   `=wasMoved`(tree.nodes)
-  tree.frnMap = FastMap[uint64, int32]()
-  tree.parentFrns = @[]
+  `=wasMoved`(tree.frnMap)
+  `=wasMoved`(tree.parentFrns)
   tree.rootIdx = -1
 
 proc `=sink`*(dest: var Tree, src: Tree) {.raises: [].} =
   ## Move assignment operator transfers ownership without deep copies.
   if dest.stringArena.backing != src.stringArena.backing:
     `=destroy`(dest)
-  dest.nodes = src.nodes
+  `=sink`(dest.nodes, src.nodes)
   dest.stringArena = src.stringArena
-  dest.frnMap = src.frnMap
-  dest.parentFrns = src.parentFrns
+  `=sink`(dest.frnMap, src.frnMap)
+  `=sink`(dest.parentFrns, src.parentFrns)
   dest.volume = src.volume
   dest.rootIdx = src.rootIdx
   dest.stats = src.stats
