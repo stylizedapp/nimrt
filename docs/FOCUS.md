@@ -6,7 +6,7 @@
 
 ## 1. One-Sentence Pitch
 
-> **NimRT is a Windows-first native desktop runtime and Vulkan 1.1+ SDF UI engine that lets you ship <40 ms startup, ~25 MB RAM desktop tools using Nim + a practical HTML5/CSS3 subset without Chromium or Electron.**
+> **NimRT is a Windows-first native desktop runtime and Vulkan 1.1+ SDF UI engine that lets you ship ~85–95 ms headless startup, ~32 MiB RSS desktop tools using Nim + a practical HTML5/CSS3 subset without Chromium or Electron.**
 
 ---
 
@@ -39,7 +39,7 @@ NimRT's **first target vertical** is:
 > **High-speed local Windows system utilities, developer tools, and internal operations dashboards.**
 
 Why this vertical fits NimRT's strengths:
-1. **Instant launch & tiny footprint:** Sub-40 ms cold start, ~20–35 MB idle RAM, ~8–15 MB single-file `.exe`.
+1. **Fast launch & small footprint:** Measured via `canonical_bench.exe --headless` (release, Windows x64): `94.87 ms` cold `--ping`, `85.28 ms` warm `--ping` (p50/p95), `~32.1 MiB` RSS (`33.68 MB` peak WorkingSet), and `~0.93 MiB` binary (`979,724 B`; standalone apps range `~0.5–8.6 MB`).
 2. **Direct OS & hardware access:** Native Win32 IOCP, direct NTFS `$MFT` / USN Journal streaming (`wiztree`, `everything`), and Per-Monitor v2 DPI without IPC serialization overhead.
 3. **Predictable security:** Zero-JS by default; when scripting or third-party blocks are enabled, capabilities (`fs`, `network`, `process`, `clipboard`, `notifications`) are explicit and default-deny.
 

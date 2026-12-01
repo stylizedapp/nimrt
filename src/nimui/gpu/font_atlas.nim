@@ -134,6 +134,7 @@ when defined(windows):
 
   const
     GGO_GRAY8_BITMAP = 6'u32
+    GGO_GLYPH_INDEX = 0x0080'u32
     DEFAULT_CHARSET = 1'i32
     OUT_DEFAULT_PRECIS = 0'i32
     CLIP_DEFAULT_PRECIS = 0'i32
@@ -870,51 +871,102 @@ proc initFontAtlas*(
 
     var tempBuf = newSeq[uint8](4096)
     let charsToRasterize = collectCandidateCodepoints()
-    let fonts = [hFont, hFallbackSymbol]
+    var mat: MAT2
+    mat.eM11.value = 1
+    mat.eM22.value = 1
 
-    for ch in charsToRasterize:
-      var gm: GLYPHMETRICS
-      var reqSize: uint32 = 0
-      if not queryGdiGlyph(hdc, fonts, ch, tempBuf, gm, reqSize):
-        continue
+    # Batch glyph-index lookup on primary font (single GDI call for all BMP candidates)
+    var wchars = newSeq[WORD](charsToRasterize.len)
+    var primaryIdx = newSeq[WORD](charsToRasterize.len)
+    for i, ch in charsToRasterize:
+      wchars[i] = if ch <= 0xFFFF'u32: WORD(ch) else: 0'u16
+    if wchars.len > 0:
+      let giRes = GetGlyphIndicesW(hdc, addr wchars[0], int32(wchars.len), addr primaryIdx[0], GGI_MARK_NONEXISTING_GLYPHS)
+      if giRes == GDI_ERROR:
+        for i in 0 ..< primaryIdx.len:
+          primaryIdx[i] = 0xFFFF'u16
 
-      let isPinned = (ch == uint32('?') or ch == 32'u32)
-      let packRes = if reqSize > 0 and gm.gmBlackBoxX > 0 and gm.gmBlackBoxY > 0 and ch != 32'u32:
-        let bw = int(gm.gmBlackBoxX)
-        let bh = int(gm.gmBlackBoxY)
+    var missingPos: seq[int] = @[]
+    var atlasFull = false
+
+    template packLoadedGlyph(chCode: uint32, gmVal: GLYPHMETRICS, rSizeVal: uint32) =
+      let isPinned = (chCode == uint32('?') or chCode == 32'u32)
+      let packRes = if rSizeVal > 0 and gmVal.gmBlackBoxX > 0 and gmVal.gmBlackBoxY > 0 and chCode != 32'u32:
+        let bw = int(gmVal.gmBlackBoxX)
+        let bh = int(gmVal.gmBlackBoxY)
         let pitch = (bw + 3) and not 3
         result.packGlyphBitmap(
-          ch, bw, bh, tempBuf, pitch,
-          float32(gm.gmptGlyphOrigin.x), float32(gm.gmptGlyphOrigin.y),
-          float32(gm.gmCellIncX), isGray64 = true, pinned = isPinned, allowEvict = false
+          chCode, bw, bh, tempBuf, pitch,
+          float32(gmVal.gmptGlyphOrigin.x), float32(gmVal.gmptGlyphOrigin.y),
+          float32(gmVal.gmCellIncX), isGray64 = true, pinned = isPinned, allowEvict = false
         )
       else:
         result.packGlyphBitmap(
-          ch, 0, 0, tempBuf, 0,
-          0.0f, 0.0f, float32(gm.gmCellIncX),
+          chCode, 0, 0, tempBuf, 0,
+          0.0f, 0.0f, float32(gmVal.gmCellIncX),
           isGray64 = true, pinned = isPinned, allowEvict = false
         )
 
       if packRes.isErr:
-        # Atlas capacity reached during prewarm: keep already-packed high-priority ranges
-        # intact (or retry with LRU eviction only if core ASCII isn't complete yet).
-        if ch <= 126'u32:
-          let retry = if reqSize > 0 and gm.gmBlackBoxX > 0 and gm.gmBlackBoxY > 0 and ch != 32'u32:
-            let bw = int(gm.gmBlackBoxX)
-            let bh = int(gm.gmBlackBoxY)
+        if chCode <= 126'u32:
+          let retry = if rSizeVal > 0 and gmVal.gmBlackBoxX > 0 and gmVal.gmBlackBoxY > 0 and chCode != 32'u32:
+            let bw = int(gmVal.gmBlackBoxX)
+            let bh = int(gmVal.gmBlackBoxY)
             let pitch = (bw + 3) and not 3
             result.packGlyphBitmap(
-              ch, bw, bh, tempBuf, pitch,
-              float32(gm.gmptGlyphOrigin.x), float32(gm.gmptGlyphOrigin.y),
-              float32(gm.gmCellIncX), isGray64 = true, pinned = isPinned, allowEvict = true
+              chCode, bw, bh, tempBuf, pitch,
+              float32(gmVal.gmptGlyphOrigin.x), float32(gmVal.gmptGlyphOrigin.y),
+              float32(gmVal.gmCellIncX), isGray64 = true, pinned = isPinned, allowEvict = true
             )
           else:
             ok[GlyphInfo, string](GlyphInfo())
           if retry.isErr:
-            result.storeGlyphEntry(ch, result.missingGlyph)
+            result.storeGlyphEntry(chCode, result.missingGlyph)
         else:
           result.lastError = packRes.error
-          break
+          atlasFull = true
+
+    template rasterizeByGlyphIndex(chCode: uint32, gIdx: WORD): bool =
+      var okGlyph = false
+      if chCode <= 0xFFFF'u32 and gIdx != 0xFFFF'u16:
+        var gm: GLYPHMETRICS
+        let glyphId = UINT(gIdx)
+        var reqSize = GetGlyphOutlineW(
+          hdc, glyphId, GGO_GRAY8_BITMAP or GGO_GLYPH_INDEX,
+          addr gm, DWORD(tempBuf.len), addr tempBuf[0], addr mat
+        )
+        if reqSize != GDI_ERROR and reqSize > uint32(tempBuf.len):
+          tempBuf.setLen(int(reqSize))
+          reqSize = GetGlyphOutlineW(
+            hdc, glyphId, GGO_GRAY8_BITMAP or GGO_GLYPH_INDEX,
+            addr gm, DWORD(tempBuf.len), addr tempBuf[0], addr mat
+          )
+        if reqSize != GDI_ERROR and not (reqSize == 0 and chCode != 32'u32 and gm.gmCellIncX == 0):
+          packLoadedGlyph(chCode, gm, reqSize)
+          okGlyph = true
+      okGlyph
+
+    # Pass 1: rasterize all primary-font glyphs in one SelectObject batch
+    for i, ch in charsToRasterize:
+      if atlasFull:
+        break
+      if not rasterizeByGlyphIndex(ch, primaryIdx[i]):
+        missingPos.add(i)
+
+    # Pass 2: batch fallback-symbol lookup & rasterization only for missing codepoints
+    if not atlasFull and hFallbackSymbol != nil and missingPos.len > 0:
+      discard SelectObject(hdc, hFallbackSymbol)
+      var fbWchars = newSeq[WORD](missingPos.len)
+      var fbIdx = newSeq[WORD](missingPos.len)
+      for j, pos in missingPos:
+        let ch = charsToRasterize[pos]
+        fbWchars[j] = if ch <= 0xFFFF'u32: WORD(ch) else: 0'u16
+      let fbRes = GetGlyphIndicesW(hdc, addr fbWchars[0], int32(fbWchars.len), addr fbIdx[0], GGI_MARK_NONEXISTING_GLYPHS)
+      if fbRes != GDI_ERROR:
+        for j, pos in missingPos:
+          if atlasFull:
+            break
+          discard rasterizeByGlyphIndex(charsToRasterize[pos], fbIdx[j])
 
     # Refresh LRU ticks on core ASCII + symbols so extended glyphs are evicted first if dynamic pressure occurs
     for c in 32'u32 .. 126'u32:
