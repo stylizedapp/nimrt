@@ -1,6 +1,7 @@
 # Project: Nim High-Performance Core Ecosystem
 
-> **Note:** This document originated as the Phase 0 systems foundation specification (`corex`, `algx`, `sysx`). For the full current v0.1.0 ecosystem status (including `nimui`, QuickJS hybrid, `compiler/nim_safe`, and `apps/wiztree`), see [`README.md`](../README.md) and [`docs/STATE.md`](STATE.md).
+> [!NOTE]
+> **Historical Phase 0 Specification (M1–M7 Completed):** This document originated as the Phase 0 systems foundation specification (`corex`, `algx`, `sysx`, milestones M1–M7, all now **DONE**). For the full current ecosystem status (`M8–M19`, including `nimui`, QuickJS hybrid, `Component SDK`, `compiler/nim_safe`, and `apps/wiztree`), see [`README.md`](../README.md) and [`docs/STATE.md`](STATE.md).
 
 ## Architecture & Boundary Invariants
 The Nim High-Performance Core Ecosystem provides a **Windows-first** systems foundation with a **safe high-level API surface over an explicit low-level core** (`cast`/`ptr`/`importc`, release-only `{.push checks: off.}` in `algx`), experimentally checked with `nim_safe` (`--mem-safe` / `--safe-mode`), engineered for high throughput and low latency.
@@ -69,30 +70,30 @@ Every feature from the Phase 0 Survey is cataloged below with its assigned miles
 | 22 | Generic `sumType` DSL | Macro generating type-safe tagged union objects supporting generic parameters | M3 | Survey (E1/R2) | DONE |
 | 23 | Pattern Matching `match` Macro | Pattern matching macro with wildcard `_` and guard clauses | M3 | Observed / R2 | DONE |
 | 24 | `Option[T]` Sum Type | Standard `Option[T]` (`Some(val)` / `None`) with conversions to/from `Result[T, E]` | M3 | R2 Spec | DONE |
-| 25 | Atomic[T] Primitives | Atomic operations with explicit memory orders (`load`, `store`, `exchange`, `compareExchange`, `fetchAdd`, `fetchSub`) | M4 | R2 Spec | PLANNED |
-| 26 | SpinLock | User-space spinlock with atomic test-and-set and `cpuRelax()` backoff | M4 | R2 Spec | PLANNED |
-| 27 | SysLock (OS Mutex) | OS-level lightweight critical section (SRWLOCK on Windows, pthread_mutex on POSIX) | M4 | R2 Spec | PLANNED |
-| 28 | RwLock (Reader-Writer Lock) | Shared-read exclusive-write lock for high-concurrency file indexing | M4 | R2 Spec | PLANNED |
-| 29 | RAII Lock Guards | `withLock`, `withReadLock`, `withWriteLock` automatic scoped lock management | M4 | R2 Spec | PLANNED |
-| 30 | Barrier | Rendezvous synchronization barrier for N threads across algorithmic phases | M4 | Observed / R2 | PLANNED |
-| 31 | WaitGroup | Atomic counter coordination primitive (`add`, `done`, `wait`) for batch tasks | M4 | R2 Spec | PLANNED |
-| 32 | SpscQueue[T, Cap] | Cache-line aligned lock-free single-producer single-consumer circular queue | M4 | R2 Spec | PLANNED |
-| 33 | MpmcQueue[T, Cap] | Multi-producer multi-consumer bounded ring buffer with atomic sequence turns | M4 | R2 Spec | PLANNED |
-| 34 | ThreadPool & `parallelFor` | Worker thread pool with task queue and parallel range chunk dispatcher | M4 | R2 Spec | PLANNED |
-| 35 | FileHandle RAII Wrapper | Encapsulates OS file descriptor with deterministic `=destroy` auto-close | M5 | R2 Spec | PLANNED |
-| 36 | BufferedReader | 64KB buffered sequential reader minimizing syscalls | M5 | R2 Spec | PLANNED |
-| 37 | BufferedWriter | Buffered sequential writer with automatic flush on destruction | M5 | R2 Spec | PLANNED |
-| 38 | FileStat & FileAttributes | Cross-platform metadata struct (size, nanosecond timestamps, attributes) | M5 | R2 Spec | PLANNED |
-| 39 | Uniform Filesystem Interface (`corex/fs.nim`) | Cross-platform directory walking and volume inspection | M5 | R2/R3 Spec | PLANNED |
-| 40 | Win32 Fast Directory Scanner (`win32_fs.nim`) | `FindFirstFileExW` with `FindExInfoBasic` and `FIND_FIRST_EX_LARGE_FETCH` | M5 | R3 Spec | PLANNED |
-| 41 | Win32 Volume & Cluster Geometry | Query volume information and calculate cluster size ("Size on Disk") | M5 | R3 Spec | PLANNED |
-| 42 | Win32 MFT/USN Journal Engine | Direct MFT record enumeration structures (`UsnRecordV2`) for WizTree | M5 | R3 Spec | PLANNED |
-| 43 | POSIX Filesystem Fallback (`posix_fs.nim`) | Fallback using `opendir`/`readdir_r` and `statvfs` | M5 | R3 Spec | PLANNED |
-| 44 | Algx Zeropack Warnings Fix | Eliminate unused import `strutils` and unreachable code after return | M6 | Survey (E1/E3) | PLANNED |
-| 45 | Algx Swissmap / Ultrasort Verification | Verify algorithm modules compile cleanly and integrate with corex | M6 | Survey (E1/E3) | PLANNED |
-| 46 | Benchmark Execution & Validation | Run `benchmarks/run_benchmarks.ps1` and report objective latency/throughput | M6 | R4 Spec | PLANNED |
-| 47 | Full Automated Test Suite Execution | Execute `nim c -r tests/...` with zero compilation or runtime failures | M7 | Acceptance Criteria | PLANNED |
-| 48 | Zero-Leak ARC/ORC Verification | Verify memory safety with zero leaks during test execution | M7 | Acceptance Criteria | PLANNED |
+| 25 | Atomic[T] Primitives | Atomic operations with explicit memory orders (`load`, `store`, `exchange`, `compareExchange`, `fetchAdd`, `fetchSub`) | M4 | R2 Spec | DONE |
+| 26 | SpinLock | User-space spinlock with atomic test-and-set and `cpuRelax()` backoff | M4 | R2 Spec | DONE |
+| 27 | SysLock (OS Mutex) | OS-level lightweight critical section (SRWLOCK on Windows, pthread_mutex on POSIX) | M4 | R2 Spec | DONE |
+| 28 | RwLock (Reader-Writer Lock) | Shared-read exclusive-write lock for high-concurrency file indexing | M4 | R2 Spec | DONE |
+| 29 | RAII Lock Guards | `withLock`, `withReadLock`, `withWriteLock` automatic scoped lock management | M4 | R2 Spec | DONE |
+| 30 | Barrier | Rendezvous synchronization barrier for N threads across algorithmic phases | M4 | Observed / R2 | DONE |
+| 31 | WaitGroup | Atomic counter coordination primitive (`add`, `done`, `wait`) for batch tasks | M4 | R2 Spec | DONE |
+| 32 | SpscQueue[T, Cap] | Cache-line aligned lock-free single-producer single-consumer circular queue | M4 | R2 Spec | DONE |
+| 33 | MpmcQueue[T, Cap] | Multi-producer multi-consumer bounded ring buffer with atomic sequence turns | M4 | R2 Spec | DONE |
+| 34 | ThreadPool & `parallelFor` | Worker thread pool with task queue and parallel range chunk dispatcher | M4 | R2 Spec | DONE |
+| 35 | FileHandle RAII Wrapper | Encapsulates OS file descriptor with deterministic `=destroy` auto-close | M5 | R2 Spec | DONE |
+| 36 | BufferedReader | 64KB buffered sequential reader minimizing syscalls | M5 | R2 Spec | DONE |
+| 37 | BufferedWriter | Buffered sequential writer with automatic flush on destruction | M5 | R2 Spec | DONE |
+| 38 | FileStat & FileAttributes | Cross-platform metadata struct (size, nanosecond timestamps, attributes) | M5 | R2 Spec | DONE |
+| 39 | Uniform Filesystem Interface (`corex/fs.nim`) | Cross-platform directory walking and volume inspection | M5 | R2/R3 Spec | DONE |
+| 40 | Win32 Fast Directory Scanner (`win32_fs.nim`) | `FindFirstFileExW` with `FindExInfoBasic` and `FIND_FIRST_EX_LARGE_FETCH` | M5 | R3 Spec | DONE |
+| 41 | Win32 Volume & Cluster Geometry | Query volume information and calculate cluster size ("Size on Disk") | M5 | R3 Spec | DONE |
+| 42 | Win32 MFT/USN Journal Engine | Direct MFT record enumeration structures (`UsnRecordV2`) for WizTree | M5 | R3 Spec | DONE |
+| 43 | POSIX Filesystem Fallback (`posix_fs.nim`) | Fallback using `opendir`/`readdir_r` and `statvfs` | M5 | R3 Spec | DONE |
+| 44 | Algx Zeropack Warnings Fix | Eliminate unused import `strutils` and unreachable code after return | M6 | Survey (E1/E3) | DONE |
+| 45 | Algx Swissmap / Ultrasort Verification | Verify algorithm modules compile cleanly and integrate with corex | M6 | Survey (E1/E3) | DONE |
+| 46 | Benchmark Execution & Validation | Run `benchmarks/run_benchmarks.ps1` and report objective latency/throughput | M6 | R4 Spec | DONE |
+| 47 | Full Automated Test Suite Execution | Execute `nim c -r tests/...` with zero compilation or runtime failures | M7 | Acceptance Criteria | DONE |
+| 48 | Zero-Leak ARC/ORC Verification | Verify memory safety with zero leaks during test execution | M7 | Acceptance Criteria | DONE |
 
 ---
 
@@ -103,10 +104,10 @@ Every feature from the Phase 0 Survey is cataloged below with its assigned miles
 | M1 | Build Configuration & Ecosystem Manifest | Create `nim.cfg`, `nim_ecosystem.nimble`, `MANIFEST.md`, and root forwarders `src/corex.nim`, `src/algx.nim` | none | DONE |
 | M2 | Memory Allocators, Safety Abstractions & Value Containers | Enhance `allocators.nim` (Pool, Page, Tracking, `=destroy`), create `memory.nim` (`Span`, `ByteSpan`, `Owned`), fix `containers.nim` (`BufSeq`, `BufStr` ARC/ORC hooks) | M1 | DONE |
 | M3 | Result & ADT Error Handling | Enhance `result.nim` (monadic chaining, unwrap, `?`, `errdefer`) and `adt.nim` (generics, `Option[T]`, pattern match) | M1 | DONE |
-| M4 | Concurrency & Thread Synchronization Primitives | Implement `corex/concurrency.nim` (`Atomic[T]`, `SpinLock`, `SysLock`, `RwLock`, `Barrier`, `WaitGroup`, `SpscQueue`, `MpmcQueue`, `ThreadPool`) | M1, M2 | PLANNED |
-| M5 | I/O, Filesystem & Cross-Platform Abstraction (WizTree Prep) | Implement `corex/io.nim` (RAII `FileHandle`, `BufferedReader`, `BufferedWriter`), `corex/fs.nim`, and `corex/platform/windows/win32_fs.nim` + POSIX fallback | M1, M2, M3 | PLANNED |
-| M6 | Algx Polish & Core Performance Benchmarks | Fix warnings in `zeropack.nim`, verify `algx`, execute `benchmarks/run_benchmarks.ps1`, verify latency and throughput | M1, M2, M4 | PLANNED |
-| M7 | Full Test Suite Execution & Zero-Leak Verification | Compile and execute full automated test suite (`nim c -r tests/...`) with zero failures and zero leaks under ARC/ORC | M1-M6 | PLANNED |
+| M4 | Concurrency & Thread Synchronization Primitives | Implement `corex/concurrency.nim` & `corex/concurrency/` (`Atomic[T]`, `SpinLock`, `SysLock`, `RwLock`, `Barrier`, `WaitGroup`, `SpscQueue`, `MpmcQueue`, `ThreadPool`) | M1, M2 | DONE |
+| M5 | I/O, Filesystem & Cross-Platform Abstraction (WizTree Prep) | Implement `corex/io.nim` (RAII `FileHandle`, `BufferedReader`, `BufferedWriter`), `corex/fs.nim`, and `corex/platform/windows/win32_fs.nim` + POSIX fallback | M1, M2, M3 | DONE |
+| M6 | Algx Polish & Core Performance Benchmarks | Fix warnings in `zeropack.nim`, verify `algx`, execute `benchmarks/run_benchmarks.ps1`, verify latency and throughput | M1, M2, M4 | DONE |
+| M7 | Full Test Suite Execution & Zero-Leak Verification | Compile and execute full automated test suite (`nim c -r tests/...`) with zero failures and zero leaks under ARC/ORC | M1-M6 | DONE |
 
 ---
 
@@ -142,11 +143,12 @@ Every feature from the Phase 0 Survey is cataloged below with its assigned miles
 ## Code Layout
 
 ```
-c:\Users\sanal\Desktop\nim\
+<repo-root>/
 ├── nim.cfg                     # Compiler flags (--path:"src", --mm:orc, --threads:on, --panics:on)
 ├── nim_ecosystem.nimble        # Nimble package specification and tasks
-├── MANIFEST.md                 # Developer-facing ecosystem specification (R1)
-├── BENCHMARK_SHOWCASE.md       # Benchmark documentation
+├── docs/
+│   ├── MANIFEST.md             # Developer-facing ecosystem specification (R1)
+│   └── BENCHMARK_SHOWCASE.md   # Benchmark documentation
 ├── src/
 │   ├── corex.nim               # Root package export (forwarder to corex/corex.nim)
 │   ├── algx.nim                # Root package export (forwarder to algx/algx.nim)

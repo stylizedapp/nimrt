@@ -7,7 +7,7 @@ This log documents critical architectural, safety, and environment decisions mad
 ## 1. 2026-11-11 — parallelFor rollback on push failure
 
 ### Context & Problem
-In `src/corex/concurrency.nim`, `parallelFor` partitions loop iterations into chunked ranges and submits corresponding `Job` items either to the calling worker thread's local `WorkStealDeque` or to the pool's global injection queue. 
+In `src/corex/concurrency/parallel.nim` (originally part of `src/corex/concurrency.nim`, which re-exports it), `parallelFor` partitions loop iterations into chunked ranges and submits corresponding `Job` items either to the calling worker thread's local `WorkStealDeque` or to the pool's global injection queue. 
 
 Before enqueuing each chunk job, the coordination primitive increments the wait count:
 ```nim
