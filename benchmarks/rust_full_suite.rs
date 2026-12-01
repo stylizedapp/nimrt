@@ -610,6 +610,39 @@ fn unpack_bin_pod(buf: &[u8]) -> Vec<VoxelPacket> {
     }
 }
 
+fn pack_bin_pod_into(packets: &[VoxelPacket], buf: &mut Vec<u8>) {
+    let n = packets.len() as i32;
+    let payload_bytes = packets.len() * std::mem::size_of::<VoxelPacket>();
+    let total_bytes = 4 + payload_bytes;
+    buf.clear();
+    buf.reserve(total_bytes);
+    unsafe {
+        std::ptr::copy_nonoverlapping(&n as *const i32 as *const u8, buf.as_mut_ptr(), 4);
+        std::ptr::copy_nonoverlapping(
+            packets.as_ptr() as *const u8,
+            buf.as_mut_ptr().add(4),
+            payload_bytes,
+        );
+        buf.set_len(total_bytes);
+    }
+}
+
+fn unpack_bin_pod_into(buf: &[u8], out: &mut Vec<VoxelPacket>) {
+    let mut n: i32 = 0;
+    unsafe {
+        std::ptr::copy_nonoverlapping(buf.as_ptr(), &mut n as *mut i32 as *mut u8, 4);
+        let count = n as usize;
+        out.clear();
+        out.reserve(count);
+        std::ptr::copy_nonoverlapping(
+            buf.as_ptr().add(4),
+            out.as_mut_ptr() as *mut u8,
+            count * std::mem::size_of::<VoxelPacket>(),
+        );
+        out.set_len(count);
+    }
+}
+
 fn hash_bytes_sample(buf: &[u8]) -> u64 {
     let mut h = 0xCBF2_9CE4_8422_2325u64;
     let mut i = 0usize;
@@ -855,9 +888,36 @@ fn main() {
             }
         }
         print_stats(
-            "[3] ZeroPack POD (2M x 32B = 64MB)",
+            "[3a] ZeroPack POD (fresh Vec, 64MB)",
             &mut samples,
             &format!("bytes={}, hash={:#x}, chk={}", byte_len, byte_hash, verify_id),
+        );
+
+        let total_bytes = 4 + P * std::mem::size_of::<VoxelPacket>();
+        let mut reused_bytes: Vec<u8> = Vec::with_capacity(total_bytes);
+        let mut reused_out: Vec<VoxelPacket> = Vec::with_capacity(P);
+        // Touch pages once outside timed loop (warmed reusable buffers)
+        pack_bin_pod_into(&packets, &mut reused_bytes);
+        unpack_bin_pod_into(&reused_bytes, &mut reused_out);
+
+        let mut reused_samples = Vec::with_capacity(BENCH_RUNS);
+        let mut reused_hash = 0u64;
+        let mut reused_chk = 0i64;
+        for run in 0..(WARMUP_RUNS + BENCH_RUNS) {
+            let t0 = Instant::now();
+            pack_bin_pod_into(&packets, &mut reused_bytes);
+            unpack_bin_pod_into(&reused_bytes, &mut reused_out);
+            let ms = t0.elapsed().as_secs_f64() * 1000.0;
+            reused_chk = reused_out[P - 1].entity_id + (reused_out[P - 1].chunk_z as i64);
+            reused_hash ^= hash_bytes_sample(&reused_bytes);
+            if run >= WARMUP_RUNS {
+                reused_samples.push(ms);
+            }
+        }
+        print_stats(
+            "[3b] ZeroPack POD (reused buf, 64MB)",
+            &mut reused_samples,
+            &format!("bytes={}, hash={:#x}, chk={}", reused_bytes.len(), reused_hash, reused_chk),
         );
     }
 

@@ -82,10 +82,11 @@
 
 | Бенчмарк | Реализация | Min (ms) | Med (ms) | Mean (ms) | Max (ms) | Примечание |
 |---|---|---|---|---|---|---|
-| **UltraSort** (10M `int64`, 4T) | **Nim** (`algx/ultrasort`)<br>**Rust** (`ultra_sort_rust`) | **69.06**<br>75.31 | **71.43**<br>88.60 | **71.75**<br>88.26 | **76.76**<br>104.71 | Nim быстрее ~1.24× по медиане |
-| **HashMap** (3M ops, `SplitMix64`) | **Rust** (`RustFastMap / hashbrown`)<br>**Nim** (`FastMap`, 16B SSE2)<br>**Rust** (`std::HashMap`) | **115.53**<br>153.54<br>175.37 | **134.20**<br>168.02<br>219.03 | **135.10**<br>168.74<br>225.78 | **162.21**<br>196.63<br>299.91 | `FastMap` SSE2 ~1.30× быстрее `std::HashMap`; `hashbrown` ~1.25× быстрее `FastMap` |
-| **ZeroPack POD** (2M × 32B = 64MB) | **Nim** (`ZeroPack`)<br>**Rust** (`Vec` + `copy_nonoverlapping`) | **12.52**<br>38.63 | **13.69**<br>54.73 | **13.47**<br>50.80 | **13.96**<br>60.78 | Эффект аллокатора (Nim кэширует блоки; MSVC CRT `VirtualAlloc`/`VirtualFree` + page faults) |
-| **SimdScan 8-Way** (25M `int64`, 1T) | **Nim** (`algx/simdscan`)<br>**Rust** (`8-Way unsafe`) | **38.66**<br>40.80 | **39.78**<br>43.20 | **40.10**<br>43.71 | **43.85**<br>47.98 | Паритет с небольшим перевесом Nim |
+| **UltraSort** (10M `int64`, 4T) | **Nim** (`algx/ultrasort`)<br>**Rust** (`ultra_sort_rust`) | **61.17**<br>76.05 | **66.61**<br>79.72 | **68.77**<br>82.41 | **81.33**<br>98.89 | Nim быстрее ~1.20× по медиане |
+| **HashMap** (3M ops, `SplitMix64`) | **Rust** (`RustFastMap`)<br>**Rust** (`std::HashMap`)<br>**Nim** (`FastMap`, 16B SSE2) | **112.94**<br>118.93<br>160.90 | **124.48**<br>129.69<br>184.79 | **124.52**<br>136.11<br>183.91 | **138.94**<br>178.44<br>209.85 | `RustFastMap` и `std::HashMap` быстрее `FastMap` на ~1.42–1.48× по медиане |
+| **ZeroPack POD** (fresh, 64MB) | **Nim** (`packBin` fresh seq)<br>**Rust** (`fresh Vec` + `copy_nonoverlapping`) | **12.96**<br>50.53 | **14.01**<br>52.02 | **14.03**<br>52.16 | **15.66**<br>56.73 | Эффект аллокатора (MSVC CRT `VirtualAlloc`/`VirtualFree` + page faults) |
+| **ZeroPack POD** (reused buf, 64MB) | **Nim** (`writeBin`/`readBin` reused)<br>**Rust** (`reused Vec` + `copy_nonoverlapping`) | **12.44**<br>12.81 | **13.56**<br>14.61 | **13.50**<br>15.78 | **14.49**<br>22.91 | Честный паритет (без влияния аллокатора) |
+| **SimdScan 8-Way** (25M `int64`, 1T) | **Nim** (`algx/simdscan`)<br>**Rust** (`8-Way unsafe`) | **34.88**<br>41.71 | **35.32**<br>43.71 | **36.19**<br>43.94 | **43.91**<br>47.73 | Nim быстрее ~1.24× по медиане |
 
 > Оговорки: замеры выполнены на одной 2-ядерной машине за 11 прогонов; сравниваются разные тулчейны (MinGW GCC vs Rust MSVC).
 
