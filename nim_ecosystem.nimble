@@ -210,3 +210,10 @@ task test_all, "Run ALL ecosystem, UI, QuickJS, showcase, compiler, and disconne
   if not fileExists("bin/nim_safe.exe"):
     exec "nim c --skipParentCfg:on -d:release -o:bin/nim_safe.exe compiler/nim_safe.nim"
   exec "nim c -r tests/test_safe_compiler.nim"
+
+  # Component SDK, Leak Self-Check & Checked AlgX suites
+  exec "nim c -r tests/test_component_sdk.nim"
+  exec "nim c -r tests/test_leak_check.nim"
+  exec "nim c -d:release -r tests/test_leak_check.nim"
+  exec "nim c -d:algxChecked -r tests/test_algx_checked.nim"
+  exec "nim c -d:release -d:algxChecked -r tests/test_algx_checked.nim"
