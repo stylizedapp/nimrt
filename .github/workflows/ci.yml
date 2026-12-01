@@ -131,6 +131,10 @@ jobs:
         shell: pwsh
         run: nimble check
 
+      - name: Check version consistency
+        shell: pwsh
+        run: pwsh -NoProfile -File tools/check_versions.ps1
+
       - name: Check corex, algx, and nimui with warnings-as-errors
         shell: pwsh
         run: |

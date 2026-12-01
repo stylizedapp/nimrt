@@ -12,7 +12,7 @@
 [![Memory Model](https://img.shields.io/badge/Memory--Safe-ORC%20%2B%200%20Leaks-brightgreen?logo=shield)](tests/test_leak_check.nim)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?logo=windows&logoColor=white)](docs/PROJECT.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/Release-MVP%20v0.1.0-orange)](https://github.com/stylizedapp/nimrt/releases)
+[![Release](https://img.shields.io/badge/Release-v4.3.3-orange)](https://github.com/stylizedapp/nimrt/releases)
 
 ---
 

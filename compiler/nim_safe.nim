@@ -60,6 +60,8 @@ proc processCmdLine(pass: TCmdLinePass, cmd: string; config: ConfigRef) =
         p.key = "-"
         if processArgument(pass, p, argsCount, config): break
       else:
+        if pass == passCmd1 and p.key in ["version", "v"]:
+          echo "NimRT nim_safe " & NimSafeVersion
         processSwitch(pass, p, config)
     of cmdArgument:
       config.commandLine.add " "

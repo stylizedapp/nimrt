@@ -9,6 +9,9 @@
 import std/[sets, strutils]
 import options, condsyms, lineinfos, msgs
 
+const
+  NimSafeVersion* = "4.3.3"
+
 type
   SafetyStats* = object
     astModulesChecked*: int

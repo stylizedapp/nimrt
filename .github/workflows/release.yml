@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag label (for dry-run / manual package build)'
         required: false
-        default: 'v04.03.03-manual'
+        default: 'v4.3.3-manual'
 
 permissions:
   contents: write
