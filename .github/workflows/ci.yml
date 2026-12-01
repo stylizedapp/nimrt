@@ -152,7 +152,7 @@ jobs:
           nim doc --project --index:on --outdir:htmldocs src/nimui.nim
 
   ubuntu:
-    name: Ubuntu Portability Check
+    name: Ubuntu Portability Check & Portable Tests
     runs-on: ubuntu-latest
 
     steps:
@@ -164,10 +164,50 @@ jobs:
         with:
           nim-version: ${{ env.NIM_VERSION }}
 
-      - name: Check corex and algx on Linux
+      - name: Strict check corex, algx, and nimui on Linux
         run: |
-          nim check src/corex.nim
-          nim check src/algx.nim
+          nim check --hints:on --warnings:on --warningAsError[UnusedImport]:on --hintAsError[XDeclaredButNotUsed]:on src/corex.nim
+          nim check --hints:on --warnings:on --warningAsError[UnusedImport]:on --hintAsError[XDeclaredButNotUsed]:on src/algx.nim
+          nim check --warningAsError[UnusedImport]:on src/nimui.nim
+
+      - name: Run portable CoreX, AlgX & Signals suites on Linux
+        run: |
+          nim c -r tests/test_ecosystem.nim
+          nim c -r tests/test_slab.nim
+          nim c -r tests/test_stringarena.nim
+          nim c -r tests/test_smallvec.nim
+          nim c -r tests/test_bufmap.nim
+          nim c -r tests/test_arc.nim
+          nim c -r tests/test_interner.nim
+          nim c -r tests/test_diagnostic.nim
+          nim c -r tests/test_types_verification.nim
+          nim c -r tests/test_ironclad_bitops.nim
+          nim c -r tests/test_ironclad_heap.nim
+          nim c -r tests/test_ironclad_map_stress.nim
+          nim c -r tests/test_ironclad_unicode.nim
+          nim c -r tests/test_ironclad_signals.nim
+          nim c -r tests/test_workstealing.nim
+          nim c -r tests/test_workstealing_pod.nim
+          nim c -d:release -r tests/test_concurrency.nim
+          nim c -r tests/test_parallel_for_shutdown.nim
+          nim c -r tests/test_leak_check.nim
+          nim c -d:release -r tests/test_leak_check.nim
+
+      - name: Run portable AlgX checked suites (-d:algxChecked) on Linux
+        run: |
+          nim c -d:algxChecked -r tests/test_algx_checked.nim
+          nim c -d:release -d:algxChecked -r tests/test_algx_checked.nim
+          nim c -d:algxChecked -r tests/test_ecosystem.nim
+          nim c -d:algxChecked -r tests/test_ironclad_heap.nim
+
+      - name: Run portable NimUI CPU-rasterizer, layout & HTML/CSS suites on Linux
+        run: |
+          nim c -r tests/test_nimui_layout.nim
+          nim c -r tests/test_nimui_html_css.nim
+          nim c -r tests/test_nimui_manifest_golden.nim
+          nim c -r tests/test_nimui_layout_snapshots.nim
+          nim c -r tests/test_nimui_vulkan_fallback.nim
+          nim c -r tests/test_fuzz_html_css.nim
 
   canonical-benchmark:
     name: Canonical Benchmark & Release Metrics (Windows)
