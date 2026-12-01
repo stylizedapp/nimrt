@@ -1,1 +1,525 @@
-{"unreferencedTests": {}}
+{
+  "unreferencedTests": {},
+  "unsafeCounts": {
+    "totals": {
+      "cast": 176,
+      "ptr": 474,
+      "importc": 75,
+      "checks_off": 5,
+      "tcb_marked": 101
+    },
+    "modules": {
+      "src/algx.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/algx/algx.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/algx/heap.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 1,
+        "tcb_marked": 0
+      },
+      "src/algx/simdscan.nim": {
+        "cast": 2,
+        "ptr": 2,
+        "importc": 0,
+        "checks_off": 1,
+        "tcb_marked": 0
+      },
+      "src/algx/swissmap.nim": {
+        "cast": 9,
+        "ptr": 9,
+        "importc": 0,
+        "checks_off": 1,
+        "tcb_marked": 0
+      },
+      "src/algx/ultrasort.nim": {
+        "cast": 1,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 1,
+        "tcb_marked": 0
+      },
+      "src/algx/zeropack.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 1,
+        "tcb_marked": 0
+      },
+      "src/corex.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/adt.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/allocators.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/arc.nim": {
+        "cast": 1,
+        "ptr": 3,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/async.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/bitops.nim": {
+        "cast": 13,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/bufmap.nim": {
+        "cast": 11,
+        "ptr": 10,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/concurrency.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/concurrency/parallel.nim": {
+        "cast": 1,
+        "ptr": 6,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/concurrency/pool.nim": {
+        "cast": 12,
+        "ptr": 37,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/concurrency/primitives.nim": {
+        "cast": 6,
+        "ptr": 73,
+        "importc": 35,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/containers.nim": {
+        "cast": 5,
+        "ptr": 5,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/corex.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/diagnostic.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/fs.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/interner.nim": {
+        "cast": 2,
+        "ptr": 2,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/io.nim": {
+        "cast": 1,
+        "ptr": 0,
+        "importc": 2,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/memory.nim": {
+        "cast": 27,
+        "ptr": 27,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/mft.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/platform/posix/posix_fs.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/platform/windows/win32_fs.nim": {
+        "cast": 5,
+        "ptr": 4,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/platform/windows/win32_iocp.nim": {
+        "cast": 3,
+        "ptr": 10,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/platform/windows/win32_mft.nim": {
+        "cast": 18,
+        "ptr": 17,
+        "importc": 8,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/platform/windows/win32_volume.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/result.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 1
+      },
+      "src/corex/signals.nim": {
+        "cast": 14,
+        "ptr": 37,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/slab.nim": {
+        "cast": 6,
+        "ptr": 6,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/smallvec.nim": {
+        "cast": 3,
+        "ptr": 4,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/stringarena.nim": {
+        "cast": 17,
+        "ptr": 14,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/testing.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/traits.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/unicode.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/corex/workstealing.nim": {
+        "cast": 4,
+        "ptr": 25,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/clipboard.nim": {
+        "cast": 1,
+        "ptr": 2,
+        "importc": 11,
+        "checks_off": 0,
+        "tcb_marked": 14
+      },
+      "src/nimui/controls.nim": {
+        "cast": 0,
+        "ptr": 1,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 5
+      },
+      "src/nimui/controls/checkbox.nim": {
+        "cast": 0,
+        "ptr": 6,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 6
+      },
+      "src/nimui/controls/common.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/controls/dropdown.nim": {
+        "cast": 0,
+        "ptr": 10,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 10
+      },
+      "src/nimui/controls/radio.nim": {
+        "cast": 0,
+        "ptr": 3,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 3
+      },
+      "src/nimui/controls/slider.nim": {
+        "cast": 0,
+        "ptr": 7,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 6
+      },
+      "src/nimui/controls/tooltip.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/dsl.nim": {
+        "cast": 0,
+        "ptr": 9,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 4
+      },
+      "src/nimui/gpu/font_atlas.nim": {
+        "cast": 0,
+        "ptr": 6,
+        "importc": 9,
+        "checks_off": 0,
+        "tcb_marked": 13
+      },
+      "src/nimui/gpu/shaders.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/gpu/vulkan_api.nim": {
+        "cast": 6,
+        "ptr": 128,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 3
+      },
+      "src/nimui/gpu/vulkan_backend.nim": {
+        "cast": 2,
+        "ptr": 1,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 7
+      },
+      "src/nimui/html/cascade.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/html/compiler.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/html/manifest.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/html/parser.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/html/types.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/html_css.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/js/html_js_bridge.nim": {
+        "cast": 0,
+        "ptr": 7,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 7
+      },
+      "src/nimui/js/js_engine.nim": {
+        "cast": 3,
+        "ptr": 3,
+        "importc": 9,
+        "checks_off": 0,
+        "tcb_marked": 18
+      },
+      "src/nimui/js/js_validator.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/layout.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/multiline.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 1,
+        "checks_off": 0,
+        "tcb_marked": 1
+      },
+      "src/nimui/rasterizer.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 1
+      },
+      "src/nimui/renderer.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 1
+      },
+      "src/nimui/sdk.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/sdk/contract.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/sdk/permissions.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/sdk/system_blocks.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/sdk/ui_blocks.nim": {
+        "cast": 0,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 0
+      },
+      "src/nimui/window.nim": {
+        "cast": 3,
+        "ptr": 0,
+        "importc": 0,
+        "checks_off": 0,
+        "tcb_marked": 1
+      }
+    }
+  }
+}

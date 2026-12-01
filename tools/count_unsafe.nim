@@ -1,0 +1,272 @@
+## tools/count_unsafe.nim — Trusted Computing Base (TCB) Audit & Ratchet
+##
+## Scans all `.nim` modules under `src/` (ignoring comments and literals) and counts:
+##   - cast
+##   - ptr
+##   - importc
+##   - checks-off pragmas
+##   - trusted-unsafe annotations
+##
+## Modes:
+##   --update-baseline   Write docs/TRUSTED_BASE.md and update tools/guard_baseline.json
+##   --check             Verify no module or total counter exceeded tools/guard_baseline.json
+
+import std/[os, strutils, algorithm, json]
+
+const
+  BaselinePath = "tools/guard_baseline.json"
+  TrustedDocPath = "docs/TRUSTED_BASE.md"
+  TrustedMarker = "trusted" & "Unsafe"
+
+type
+  ModuleCounts = object
+    modulePath: string
+    casts: int
+    ptrs: int
+    importcs: int
+    checksOff: int
+    tcbMarked: int
+
+proc isIdentChar(c: char): bool {.inline.} =
+  c in {'a'..'z', 'A'..'Z', '0'..'9', '_'}
+
+proc stripCommentsAndLiterals(src: string): string =
+  result = newStringOfCap(src.len)
+  var i = 0
+  let n = src.len
+  while i < n:
+    let c = src[i]
+    # Block comment #[ ... ]# (supports nesting)
+    if c == '#' and i + 1 < n and src[i + 1] == '[':
+      var depth = 1
+      i += 2
+      while i < n and depth > 0:
+        if src[i] == '#' and i + 1 < n and src[i + 1] == '[':
+          inc depth
+          i += 2
+        elif src[i] == ']' and i + 1 < n and src[i + 1] == '#':
+          dec depth
+          i += 2
+        else:
+          if src[i] == '\n':
+            result.add('\n')
+          inc i
+      result.add(' ')
+      continue
+    # Line comment # ...
+    if c == '#':
+      while i < n and src[i] != '\n':
+        inc i
+      result.add(' ')
+      continue
+    # Triple-quoted string """ ... """
+    if c == '"' and i + 2 < n and src[i + 1] == '"' and src[i + 2] == '"':
+      i += 3
+      while i < n:
+        if src[i] == '"' and i + 2 < n and src[i + 1] == '"' and src[i + 2] == '"':
+          i += 3
+          while i < n and src[i] == '"':
+            inc i
+          break
+        if src[i] == '\n':
+          result.add('\n')
+        inc i
+      result.add(' ')
+      continue
+    # Raw string r"..."
+    if (c == 'r' or c == 'R') and i + 1 < n and src[i + 1] == '"' and
+       (i == 0 or not isIdentChar(src[i - 1])):
+      i += 2
+      while i < n:
+        if src[i] == '"':
+          if i + 1 < n and src[i + 1] == '"':
+            i += 2
+            continue
+          inc i
+          break
+        inc i
+      result.add(' ')
+      continue
+    # Normal string literal "..."
+    if c == '"':
+      inc i
+      while i < n:
+        if src[i] == '\\' and i + 1 < n:
+          i += 2
+          continue
+        if src[i] == '"':
+          inc i
+          break
+        inc i
+      result.add(' ')
+      continue
+    # Char literal '...'
+    if c == '\'':
+      inc i
+      while i < n:
+        if src[i] == '\\' and i + 1 < n:
+          i += 2
+          continue
+        if src[i] == '\'':
+          inc i
+          break
+        inc i
+      result.add(' ')
+      continue
+    result.add(c)
+    inc i
+
+proc tokenizeAndCount(modulePath, src: string): ModuleCounts =
+  result.modulePath = modulePath
+  let clean = stripCommentsAndLiterals(src)
+  var tokens: seq[string] = @[]
+  var i = 0
+  let n = clean.len
+  while i < n:
+    let c = clean[i]
+    if isIdentChar(c):
+      let start = i
+      while i < n and isIdentChar(clean[i]):
+        inc i
+      tokens.add(clean[start ..< i])
+    elif c == ':':
+      tokens.add(":")
+      inc i
+    else:
+      inc i
+
+  for idx, tok in tokens:
+    if tok == "cast":
+      inc result.casts
+    elif tok == "ptr":
+      inc result.ptrs
+    elif tok == "importc":
+      inc result.importcs
+    elif tok == TrustedMarker:
+      inc result.tcbMarked
+    elif tok == "checks" and idx + 2 < tokens.len and tokens[idx + 1] == ":" and tokens[idx + 2] == "off":
+      inc result.checksOff
+
+proc collectSrcModules(): seq[ModuleCounts] =
+  var files: seq[string] = @[]
+  for path in walkDirRec("src"):
+    if path.endsWith(".nim"):
+      files.add(path.replace('\\', '/'))
+  files.sort()
+  result = @[]
+  for f in files:
+    result.add(tokenizeAndCount(f, readFile(f)))
+
+proc toJsonCounts(c: ModuleCounts): JsonNode =
+  %*{
+    "cast": c.casts,
+    "ptr": c.ptrs,
+    "importc": c.importcs,
+    "checks_off": c.checksOff,
+    "tcb_marked": c.tcbMarked
+  }
+
+proc computeTotals(mods: openArray[ModuleCounts]): ModuleCounts =
+  result.modulePath = "TOTAL"
+  for m in mods:
+    result.casts += m.casts
+    result.ptrs += m.ptrs
+    result.importcs += m.importcs
+    result.checksOff += m.checksOff
+    result.tcbMarked += m.tcbMarked
+
+proc renderTrustedBaseMd(mods: openArray[ModuleCounts]): string =
+  let tot = computeTotals(mods)
+  let checksLabel = "checks" & ":off"
+  result = "# Trusted Computing Base (`docs/TRUSTED_BASE.md`)\n\n"
+  result.add("Automated static token audit across all `.nim` modules in `src/` (comments and string/char literals stripped), generated by `tools/count_unsafe.nim`.\n\n")
+  result.add("## Summary Totals\n\n")
+  result.add("| Metric | Count |\n")
+  result.add("| :--- | ---: |\n")
+  result.add("| `cast` | " & $tot.casts & " |\n")
+  result.add("| `ptr` | " & $tot.ptrs & " |\n")
+  result.add("| `importc` | " & $tot.importcs & " |\n")
+  result.add("| `" & checksLabel & "` | " & $tot.checksOff & " |\n")
+  result.add("| `" & TrustedMarker & "` | " & $tot.tcbMarked & " |\n")
+  result.add("\n## Per-Module Breakdown\n\n")
+  result.add("| Module | `cast` | `ptr` | `importc` | `" & checksLabel & "` | `" & TrustedMarker & "` |\n")
+  result.add("| :--- | ---: | ---: | ---: | ---: | ---: |\n")
+  for m in mods:
+    if m.casts + m.ptrs + m.importcs + m.checksOff + m.tcbMarked > 0:
+      result.add("| `" & m.modulePath & "` | " & $m.casts & " | " & $m.ptrs & " | " & $m.importcs & " | " & $m.checksOff & " | " & $m.tcbMarked & " |\n")
+  result.add("\n> Modules under `src/` with zero occurrences across all five categories are omitted from the non-zero table above (`" & $mods.len & "` total `.nim` files scanned).\n")
+
+proc checkModuleRow(label: string, baseObj: JsonNode, cur: ModuleCounts, violations: var seq[string]) =
+  let pairs = [
+    ("cast", cur.casts),
+    ("ptr", cur.ptrs),
+    ("importc", cur.importcs),
+    ("checks_off", cur.checksOff),
+    ("tcb_marked", cur.tcbMarked)
+  ]
+  for (field, curVal) in pairs:
+    let baseVal = if baseObj != nil and baseObj.hasKey(field): baseObj[field].getInt() else: 0
+    if curVal > baseVal:
+      violations.add(label & " '" & field & "' increased: " & $baseVal & " -> " & $curVal)
+
+proc main() =
+  var mode = "--check"
+  for arg in commandLineParams():
+    if arg in ["--check", "--update-baseline"]:
+      mode = arg
+    else:
+      echo "Unknown flag: " & arg
+      quit(2)
+
+  let mods = collectSrcModules()
+  let totals = computeTotals(mods)
+
+  if mode == "--update-baseline":
+    writeFile(TrustedDocPath, renderTrustedBaseMd(mods))
+    var root = if fileExists(BaselinePath): parseFile(BaselinePath) else: newJObject()
+    if root.kind != JObject:
+      root = newJObject()
+    var modObj = newJObject()
+    for m in mods:
+      modObj[m.modulePath] = toJsonCounts(m)
+    root["unsafeCounts"] = %*{
+      "totals": toJsonCounts(totals),
+      "modules": modObj
+    }
+    writeFile(BaselinePath, pretty(root) & "\n")
+    echo "[OK] Updated " & TrustedDocPath & " and " & BaselinePath &
+      " (modules=" & $mods.len & ", cast=" & $totals.casts &
+      ", ptr=" & $totals.ptrs & ", importc=" & $totals.importcs &
+      ", checks_off=" & $totals.checksOff & ", tcb_marked=" & $totals.tcbMarked & ")"
+    return
+
+  if not fileExists(BaselinePath):
+    echo "Missing baseline: " & BaselinePath
+    quit(1)
+  let root = parseFile(BaselinePath)
+  if not root.hasKey("unsafeCounts"):
+    echo "Missing 'unsafeCounts' in " & BaselinePath
+    quit(1)
+
+  let uc = root["unsafeCounts"]
+  let baseTotals = uc["totals"]
+  let baseMods = uc["modules"]
+  var violations: seq[string] = @[]
+
+  checkModuleRow("Total", baseTotals, totals, violations)
+
+  for m in mods:
+    let baseEntry = if baseMods.hasKey(m.modulePath): baseMods[m.modulePath] else: nil
+    checkModuleRow(m.modulePath, baseEntry, m, violations)
+
+  if violations.len > 0:
+    echo "UNSAFE RATCHET FAIL:"
+    for v in violations:
+      echo "  " & v
+    quit(1)
+
+  echo "[OK] Unsafe ratchet check passed (cast=" & $totals.casts &
+    ", ptr=" & $totals.ptrs & ", importc=" & $totals.importcs &
+    ", checks_off=" & $totals.checksOff & ", tcb_marked=" & $totals.tcbMarked & ")"
+
+main()
