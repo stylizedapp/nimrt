@@ -835,6 +835,139 @@ proc testExtendedCssAndHtmlTags(atlas: FontAtlas) =
     doAssert tree2.nodes[mbNarrow].bgColor == 0xE2E8F0FF'u32
     echo "  [PASS] 6.4 Extended CSS3 layout & numeric expectations verified."
 
+proc testFlexWrapAndStructuralSelectors(atlas: FontAtlas) =
+  echo "\n================================================================="
+  echo ">>> [SUITE 7] FLEX-WRAP & STRUCTURAL PSEUDO-SELECTORS <<<"
+  echo "================================================================="
+
+  testWithLeakCheck("7.1 CSS flex-wrap (wrap & wrap-reverse) Coordinates"):
+    let html = """
+      <style>
+        #wrap-row {
+          display: flex;
+          flex-direction: row;
+          flex-wrap: wrap;
+          width: 240px;
+          padding: 10px;
+          row-gap: 12px;
+          column-gap: 10px;
+        }
+        .card { width: 100px; height: 40px; background: #1E293B; }
+        #wrap-rev {
+          display: flex;
+          flex-direction: row;
+          flex-wrap: wrap-reverse;
+          width: 240px;
+          height: 130px;
+          padding: 10px;
+          gap: 10px;
+        }
+        .rev-card { width: 100px; height: 35px; background: #334155; }
+      </style>
+      <div id="wrap-row">
+        <div id="w1" class="card">1</div>
+        <div id="w2" class="card">2</div>
+        <div id="w3" class="card">3</div>
+      </div>
+      <div id="wrap-rev">
+        <div id="r1" class="rev-card">A</div>
+        <div id="r2" class="rev-card">B</div>
+        <div id="r3" class="rev-card">C</div>
+      </div>
+    """
+    let doc = parseHtmlDoc(html).get()
+    let sheet = parseCssSheet(doc.embeddedCss)
+    doAssert validateHtmlCssCompatibility(doc, sheet, ucpError).isOk
+    var tree = initUiTree(testAlloc)
+    defer: tree.destroy()
+    var rt = initReactiveRuntime(testAlloc)
+    defer: rt.destroy()
+    var bindings = initHtmlBindingRegistry()
+    defer: bindings.destroy()
+    doAssert mountHtml(tree, addr rt, doc, sheet, bindings).isOk
+    tree.layoutTree(600.0f, 600.0f, atlas)
+
+    let rW1 = tree.nodes[bindings.getNodeById("w1").get()].computedRect
+    let rW2 = tree.nodes[bindings.getNodeById("w2").get()].computedRect
+    let rW3 = tree.nodes[bindings.getNodeById("w3").get()].computedRect
+    doAssert approxEq(rW1.x, 10.0f) and approxEq(rW1.y, 10.0f)
+    doAssert approxEq(rW2.x, 120.0f) and approxEq(rW2.y, 10.0f)
+    doAssert approxEq(rW3.x, 10.0f) and approxEq(rW3.y, 62.0f)
+
+    let wrRect = tree.nodes[bindings.getNodeById("wrap-rev").get()].computedRect
+    let rR1 = tree.nodes[bindings.getNodeById("r1").get()].computedRect
+    let rR2 = tree.nodes[bindings.getNodeById("r2").get()].computedRect
+    let rR3 = tree.nodes[bindings.getNodeById("r3").get()].computedRect
+    # wrap-rev starts at y = wrRect.y, height 130, padding 10 -> innerBottom = wrRect.y + 120
+    doAssert approxEq(rR1.x, 10.0f) and approxEq(rR1.y, wrRect.y + 85.0f)
+    doAssert approxEq(rR2.x, 120.0f) and approxEq(rR2.y, wrRect.y + 85.0f)
+    doAssert approxEq(rR3.x, 10.0f) and approxEq(rR3.y, wrRect.y + 40.0f)
+    echo "  [PASS] 7.1 CSS flex-wrap coordinates verified."
+
+  testWithLeakCheck("7.2 Structural Pseudo-Classes (:first-child, :last-child, :nth-child())"):
+    let html = """
+      <style>
+        .item { color: #111111; background: #101010; }
+        .item:nth-child(even) { background: #202020; }
+        .item:nth-child(odd) { background: #303030; }
+        .item:nth-child(3n+2) { border: 1px solid #ABCDEF; }
+        .item:nth-child(-n+2) { opacity: 0.5; }
+        .item:first-child { color: #FF0000; }
+        .item:nth-child(2) { color: #00FF00; }
+        .item:last-child { color: #0000FF; }
+      </style>
+      <div id="list">
+        whitespace text node before first child
+        <div id="i1" class="item">1</div>
+        text between
+        <div id="i2" class="item">2</div>
+        <div id="i3" class="item">3</div>
+        <div id="i4" class="item">4</div>
+        <div id="i5" class="item">5</div>
+        trailing text
+      </div>
+    """
+    let doc = parseHtmlDoc(html).get()
+    let sheet = parseCssSheet(doc.embeddedCss)
+    doAssert sheet.unsupportedSelectors.len == 0, "Unexpected unsupported selectors: " & $sheet.unsupportedSelectors
+    doAssert validateHtmlCssCompatibility(doc, sheet, ucpError).isOk
+
+    var tree = initUiTree(testAlloc)
+    defer: tree.destroy()
+    var rt = initReactiveRuntime(testAlloc)
+    defer: rt.destroy()
+    var bindings = initHtmlBindingRegistry()
+    defer: bindings.destroy()
+    doAssert mountHtml(tree, addr rt, doc, sheet, bindings).isOk
+
+    let n1 = tree.nodes[bindings.getNodeById("i1").get()]
+    let n2 = tree.nodes[bindings.getNodeById("i2").get()]
+    let n3 = tree.nodes[bindings.getNodeById("i3").get()]
+    let n4 = tree.nodes[bindings.getNodeById("i4").get()]
+    let n5 = tree.nodes[bindings.getNodeById("i5").get()]
+
+    # :first-child -> #FF0000, :nth-child(odd) -> #303030, :nth-child(-n+2) -> opacity 0.5 (alpha 128)
+    doAssert n1.bgColor == 0x30303080'u32
+    # :nth-child(2) -> #00FF00, :nth-child(even) -> #202020, :nth-child(3n+2) -> border #ABCDEF, opacity 0.5
+    doAssert n2.bgColor == 0x20202080'u32
+    doAssert n2.borderColor == 0xABCDEF80'u32
+    # item 3: odd, no -n+2
+    doAssert n3.bgColor == 0x303030FF'u32
+    # item 4: even, no border
+    doAssert n4.bgColor == 0x202020FF'u32
+    doAssert n4.borderColor == 0'u32
+    # item 5: :last-child + odd + 3n+2
+    doAssert n5.bgColor == 0x303030FF'u32
+    doAssert n5.borderColor == 0xABCDEFFF'u32
+
+    let listIdx = doc.findById("list").get()
+    let htmlIdx = doc.nodes[0].children[0]
+    let base = computeNodeStyle(doc, listIdx, sheet, computeNodeStyle(doc, htmlIdx, sheet, defaultRootStyle()))
+    doAssert computeNodeStyle(doc, doc.findById("i1").get(), sheet, base).fgColor == 0xFF0000FF'u32
+    doAssert computeNodeStyle(doc, doc.findById("i2").get(), sheet, base).fgColor == 0x00FF00FF'u32
+    doAssert computeNodeStyle(doc, doc.findById("i5").get(), sheet, base).fgColor == 0x0000FFFF'u32
+    echo "  [PASS] 7.2 Structural pseudo-classes verified with 0 leaks."
+
 proc main() =
   echo "================================================================="
   echo ">>> STARTING PURE-NIM HTML5/CSS3 ENGINE TEST SUITE <<<"
@@ -846,6 +979,7 @@ proc main() =
   testPureNimReactivity(atlas)
   testRasterizerAndLeakStress(atlas)
   testExtendedCssAndHtmlTags(atlas)
+  testFlexWrapAndStructuralSelectors(atlas)
   echo "\n================================================================="
   echo ">>> [SUCCESS] ALL HTML5/CSS3 TESTS PASSED WITH 0 LEAKS! <<<"
   echo "================================================================="

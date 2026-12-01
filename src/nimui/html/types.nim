@@ -49,6 +49,12 @@ type
     cpkRoot
     cpkUnknown
 
+  CssStructuralPseudoKind* = enum
+    cspNone
+    cspFirstChild
+    cspLastChild
+    cspNthChild
+
   CssSimpleSelector* = object
     isUniversal*: bool
     tag*: string
@@ -56,6 +62,9 @@ type
     classes*: seq[string]
     pseudo*: CssPseudoKind
     rawPseudo*: string
+    structuralPseudo*: CssStructuralPseudoKind
+    nthA*: int
+    nthB*: int
 
   CssSelector* = object
     parts*: seq[CssSimpleSelector]

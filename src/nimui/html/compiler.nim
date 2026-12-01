@@ -661,9 +661,19 @@ proc mountElementRecursive(
                else:
                  if style.rowGapSet: style.rowGap else: style.gap
 
+  let effCrossGap = if dir == fdRow:
+                      if style.rowGapSet: style.rowGap else: style.gap
+                    else:
+                      if style.columnGapSet: style.columnGap else: style.gap
+
   tree.nodes[boxSlab].direction = dir
+  tree.nodes[boxSlab].flexWrap = case style.flexWrap
+    of cfwNoWrap: fwNoWrap
+    of cfwWrap: fwWrap
+    of cfwWrapReverse: fwWrapReverse
   tree.nodes[boxSlab].padding = toLayoutPadding(style.padding)
   tree.nodes[boxSlab].gap = effGap
+  tree.nodes[boxSlab].crossGap = effCrossGap
   tree.nodes[boxSlab].alignItems = style.alignItems
   tree.nodes[boxSlab].justifyContent = style.justifyContent
   let isEmptyLeaf = elemChildren.len == 0 and directText.len == 0 and not hasBoundText and listMarkerPrefix.len == 0
