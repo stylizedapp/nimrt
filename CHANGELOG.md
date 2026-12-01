@@ -5,9 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [04.03.03] (4.3.3) - 2026-11-19
+## [4.3.3] - 2026-11-19
 
-Production-readiness, security hardening, deterministic UI, and DX release (aligned with the `00.00.00` major/minor/patch hierarchy across `CoreX`/`AlgX`, `NimUI`, `nim_safe`, and `Component SDK`).
+Production-readiness, security hardening, deterministic UI, and DX release (aligned with the `XX.YY.ZZ` / `04.03.03` significance hierarchy across `CoreX`/`AlgX`, `NimUI`, `nim_safe`, and `Component SDK`).
 
 ### Added
 - **Benchmarking & DX**: Canonical benchmark app (`benchmarks/canonical_bench.nim`) with headless JSON/CSV output, `docs/BENCHMARK_METHODOLOGY.md`, `tools/doctor.nim` (`nimble doctor`), and automatic QuickJS static library bootstrap (`ensureQuickJs()`).

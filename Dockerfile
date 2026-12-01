@@ -40,7 +40,7 @@ LABEL org.opencontainers.image.title="NimRT nim_safe Compiler" \
       org.opencontainers.image.description="Experimental memory-safe Nim compiler wrapper (--mem-safe, --safe-mode, --check-safe-atf) with CoreX and AlgX headers" \
       org.opencontainers.image.source="https://github.com/stylizedapp/nimrt" \
       org.opencontainers.image.licenses="MIT" \
-      org.opencontainers.image.version="04.03.03"
+      org.opencontainers.image.version="4.3.3"
 
 WORKDIR /workspace
 ENTRYPOINT ["nim_safe"]
