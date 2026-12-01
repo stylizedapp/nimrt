@@ -183,18 +183,18 @@ HTML_TEMPLATE = """<!DOCTYPE html>
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-title">UltraSort 10M int64 (Nim --mm:orc)</div>
-        <div class="kpi-value kpi-val-nim">69.06 ms</div>
-        <div class="kpi-diff">med 71.43 ms vs Rust 88.60 ms (~1.24× быстрее по медиане)</div>
+        <div class="kpi-value kpi-val-nim">61.17 ms</div>
+        <div class="kpi-diff">med 66.61 ms vs Rust 79.72 ms (~1.20× быстрее по медиане)</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-title">FastMap 16B SSE2 (3M ops)</div>
-        <div class="kpi-value kpi-val-nim">168.02 ms</div>
-        <div class="kpi-note">~1.30× быстрее std::HashMap (219.03 ms), но ~1.25× позади hashbrown (134.20 ms)</div>
+        <div class="kpi-value kpi-val-nim">184.79 ms</div>
+        <div class="kpi-note">уступает std::HashMap (129.69 ms) и RustFastMap (124.48 ms)</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-title">ZeroPack POD 64 MB (Nim)</div>
-        <div class="kpi-value kpi-val-nim">13.69 ms</div>
-        <div class="kpi-diff">med 13.69 vs Rust 54.73 ms (эффект кэширования блоков аллокатором)</div>
+        <div class="kpi-title">ZeroPack POD 64 MB (Reused Buf)</div>
+        <div class="kpi-value kpi-val-nim">13.56 ms</div>
+        <div class="kpi-diff">med 13.56 ms vs Rust 14.61 ms (паритет; fresh Vec 52.02 ms из-за VirtualAlloc)</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-title">Call-Site Unsafe</div>
@@ -211,8 +211,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       <p style="color: var(--muted); font-size: 13.5px; line-height: 1.65;">
         Все замеры выполнены на одной простаивающей машине (AMD Ryzen 3 3200U, 2 ядра / 4 потока, ~6 ГБ ОЗУ, схема питания High Performance) за 11 измеренных прогонов после 2 прогревочных; доверительные интервалы по множеству машин не строились.
         Nim собирается через <code>x86_64-w64-mingw32</code> GCC 11.1.0 (<code>-d:danger --mm:orc -march=native -O3 -flto</code>), Rust — через <code>x86_64-pc-windows-msvc</code> (LLVM 22.1.2, <code>lto=fat</code>).
-        В дисциплине <strong>ZeroPack POD (64 МБ)</strong> разница (13.69 ms vs 54.73 ms med) в значительной степени обусловлена аллокатором: Rust <code>Vec</code> на каждой итерации вызывает <code>VirtualAlloc</code>/<code>VirtualFree</code> в MSVC CRT с soft page faults ядра, тогда как аллокатор Nim переиспользует крупные блоки.
-        В хэш-таблице <strong>FastMap (16B SSE2)</strong> уверенно обгоняет <code>std::HashMap + SplitMix64</code> (~1.30× по медиане), но <code>hashbrown</code> (<code>RustFastMap</code>) быстрее на ~1.25×.
+        В дисциплине <strong>ZeroPack POD (64 МБ)</strong> с переиспользуемым буфером (<code>[3b]</code>) Nim и Rust показывают практический паритет (<strong>13.56 ms</strong> vs <strong>14.61 ms</strong> med), а разница на свежих аллокациях (<code>[3a]</code>: 14.01 ms vs 52.02 ms) отражает поведение аллокатора MSVC CRT (<code>VirtualAlloc</code>/<code>VirtualFree</code> + soft page faults), а не скорость языка.
+        В хэш-таблице (3M операций с <code>SplitMix64</code>) оба Rust-варианта (<code>RustFastMap</code> 124.48 ms, <code>std::HashMap</code> 129.69 ms) быстрее <code>Nim FastMap</code> (184.79 ms).
       </p>
     </div>
 
@@ -225,52 +225,64 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         <div class="chart-group">
           <div class="chart-group-title">1. UltraSort (10M int64, 4 потока)</div>
           <div class="chart-row">
-            <div class="chart-label"><span>Nim algx/ultrasort (min 69.06 / med 71.43 / mean 71.75 / max 76.76)</span><span>71.43 ms</span></div>
-            <div class="chart-bar-bg"><div class="chart-bar bar-nim" style="width: 31.6%;">71.43 ms</div></div>
+            <div class="chart-label"><span>Nim algx/ultrasort (min 61.17 / med 66.61 / mean 68.77 / max 81.33)</span><span>66.61 ms</span></div>
+            <div class="chart-bar-bg"><div class="chart-bar bar-nim" style="width: 36.0%;">66.61 ms</div></div>
           </div>
           <div class="chart-row">
-            <div class="chart-label"><span>Rust ultra_sort_rust (min 75.31 / med 88.60 / mean 88.26 / max 104.71)</span><span>88.60 ms</span></div>
-            <div class="chart-bar-bg"><div class="chart-bar bar-rust" style="width: 39.2%;">88.60 ms</div></div>
+            <div class="chart-label"><span>Rust ultra_sort_rust (min 76.05 / med 79.72 / mean 82.41 / max 98.89)</span><span>79.72 ms</span></div>
+            <div class="chart-bar-bg"><div class="chart-bar bar-rust" style="width: 43.1%;">79.72 ms</div></div>
           </div>
         </div>
 
         <div class="chart-group">
           <div class="chart-group-title">2. Хэш-таблица: 3M ops (SplitMix64, 2^21 слотов)</div>
           <div class="chart-row">
-            <div class="chart-label"><span>RustFastMap (hashbrown) (min 115.53 / med 134.20 / mean 135.10 / max 162.21)</span><span>134.20 ms</span></div>
-            <div class="chart-bar-bg"><div class="chart-bar bar-hashbrown" style="width: 59.4%;">134.20 ms</div></div>
+            <div class="chart-label"><span>RustFastMap (min 112.94 / med 124.48 / mean 124.52 / max 138.94)</span><span>124.48 ms</span></div>
+            <div class="chart-bar-bg"><div class="chart-bar bar-hashbrown" style="width: 67.4%;">124.48 ms</div></div>
           </div>
           <div class="chart-row">
-            <div class="chart-label"><span>Nim algx/swissmap FastMap 16B SSE2 (min 153.54 / med 168.02 / mean 168.74 / max 196.63)</span><span>168.02 ms</span></div>
-            <div class="chart-bar-bg"><div class="chart-bar bar-nim" style="width: 74.4%;">168.02 ms</div></div>
+            <div class="chart-label"><span>Rust std::HashMap + SplitMix64 (min 118.93 / med 129.69 / mean 136.11 / max 178.44)</span><span>129.69 ms</span></div>
+            <div class="chart-bar-bg"><div class="chart-bar bar-rust" style="width: 70.2%;">129.69 ms</div></div>
           </div>
           <div class="chart-row">
-            <div class="chart-label"><span>Rust std::HashMap + SplitMix64 (min 175.37 / med 219.03 / mean 225.78 / max 299.91)</span><span>219.03 ms</span></div>
-            <div class="chart-bar-bg"><div class="chart-bar bar-rust" style="width: 97.0%;">219.03 ms</div></div>
+            <div class="chart-label"><span>Nim algx/swissmap FastMap 16B SSE2 (min 160.90 / med 184.79 / mean 183.91 / max 209.85)</span><span>184.79 ms</span></div>
+            <div class="chart-bar-bg"><div class="chart-bar bar-nim" style="width: 100.0%;">184.79 ms</div></div>
           </div>
         </div>
 
         <div class="chart-group">
-          <div class="chart-group-title">3. ZeroPack POD (2M × 32B = 64 MB, эффект аллокатора)</div>
+          <div class="chart-group-title">3a. ZeroPack POD — свежий буфер (2M × 32B = 64 MB, эффект аллокатора MSVC)</div>
           <div class="chart-row">
-            <div class="chart-label"><span>Nim ZeroPack (min 12.52 / med 13.69 / mean 13.47 / max 13.96)</span><span>13.69 ms</span></div>
-            <div class="chart-bar-bg"><div class="chart-bar bar-nim" style="width: 6.1%;">13.69 ms</div></div>
+            <div class="chart-label"><span>Nim ZeroPack fresh seq (min 12.96 / med 14.01 / mean 14.03 / max 15.66)</span><span>14.01 ms</span></div>
+            <div class="chart-bar-bg"><div class="chart-bar bar-nim" style="width: 7.6%;">14.01 ms</div></div>
           </div>
           <div class="chart-row">
-            <div class="chart-label"><span>Rust Vec + copy_nonoverlapping (min 38.63 / med 54.73 / mean 50.80 / max 60.78)</span><span>54.73 ms</span></div>
-            <div class="chart-bar-bg"><div class="chart-bar bar-rust" style="width: 24.2%;">54.73 ms</div></div>
+            <div class="chart-label"><span>Rust fresh Vec + copy_nonoverlapping (min 50.53 / med 52.02 / mean 52.16 / max 56.73)</span><span>52.02 ms</span></div>
+            <div class="chart-bar-bg"><div class="chart-bar bar-rust" style="width: 28.2%;">52.02 ms</div></div>
+          </div>
+        </div>
+
+        <div class="chart-group">
+          <div class="chart-group-title">3b. ZeroPack POD — переиспользуемый буфер (2M × 32B = 64 MB, честный паритет)</div>
+          <div class="chart-row">
+            <div class="chart-label"><span>Nim ZeroPack reused buf (min 12.44 / med 13.56 / mean 13.50 / max 14.49)</span><span>13.56 ms</span></div>
+            <div class="chart-bar-bg"><div class="chart-bar bar-nim" style="width: 7.3%;">13.56 ms</div></div>
+          </div>
+          <div class="chart-row">
+            <div class="chart-label"><span>Rust reused Vec + copy_nonoverlapping (min 12.81 / med 14.61 / mean 15.78 / max 22.91)</span><span>14.61 ms</span></div>
+            <div class="chart-bar-bg"><div class="chart-bar bar-rust" style="width: 7.9%;">14.61 ms</div></div>
           </div>
         </div>
 
         <div class="chart-group">
           <div class="chart-group-title">4. SimdScan 8-Way (25M int64, 1 поток)</div>
           <div class="chart-row">
-            <div class="chart-label"><span>Nim algx/simdscan (min 38.66 / med 39.78 / mean 40.10 / max 43.85)</span><span>39.78 ms</span></div>
-            <div class="chart-bar-bg"><div class="chart-bar bar-nim" style="width: 17.6%;">39.78 ms</div></div>
+            <div class="chart-label"><span>Nim algx/simdscan (min 34.88 / med 35.32 / mean 36.19 / max 43.91)</span><span>35.32 ms</span></div>
+            <div class="chart-bar-bg"><div class="chart-bar bar-nim" style="width: 19.1%;">35.32 ms</div></div>
           </div>
           <div class="chart-row">
-            <div class="chart-label"><span>Rust 8-Way unsafe (min 40.80 / med 43.20 / mean 43.71 / max 47.98)</span><span>43.20 ms</span></div>
-            <div class="chart-bar-bg"><div class="chart-bar bar-rust" style="width: 19.1%;">43.20 ms</div></div>
+            <div class="chart-label"><span>Rust 8-Way unsafe (min 41.71 / med 43.71 / mean 43.94 / max 47.73)</span><span>43.71 ms</span></div>
+            <div class="chart-bar-bg"><div class="chart-bar bar-rust" style="width: 23.7%;">43.71 ms</div></div>
           </div>
         </div>
       </div>
@@ -297,74 +309,90 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             <tr>
               <td>UltraSort (10M i64, 4T)</td>
               <td class="win">Nim 2.2.12 (algx/ultrasort)</td>
-              <td class="num win">69.06</td>
-              <td class="num win">71.43</td>
-              <td class="num win">71.75</td>
-              <td class="num win">76.76</td>
+              <td class="num win">61.17</td>
+              <td class="num win">66.61</td>
+              <td class="num win">68.77</td>
+              <td class="num win">81.33</td>
             </tr>
             <tr>
               <td>UltraSort (10M i64, 4T)</td>
               <td>Rust 1.96.0 (ultra_sort_rust)</td>
-              <td class="num">75.31</td>
-              <td class="num">88.60</td>
-              <td class="num">88.26</td>
-              <td class="num">104.71</td>
+              <td class="num">76.05</td>
+              <td class="num">79.72</td>
+              <td class="num">82.41</td>
+              <td class="num">98.89</td>
             </tr>
             <tr>
               <td>HashMap (3M ops, SplitMix64)</td>
-              <td class="win-rust">Rust 1.96.0 (RustFastMap / hashbrown)</td>
-              <td class="num win-rust">115.53</td>
-              <td class="num win-rust">134.20</td>
-              <td class="num win-rust">135.10</td>
-              <td class="num win-rust">162.21</td>
-            </tr>
-            <tr>
-              <td>HashMap (3M ops, SplitMix64)</td>
-              <td>Nim 2.2.12 (FastMap 16B SSE2)</td>
-              <td class="num">153.54</td>
-              <td class="num">168.02</td>
-              <td class="num">168.74</td>
-              <td class="num">196.63</td>
+              <td class="win-rust">Rust 1.96.0 (RustFastMap)</td>
+              <td class="num win-rust">112.94</td>
+              <td class="num win-rust">124.48</td>
+              <td class="num win-rust">124.52</td>
+              <td class="num win-rust">138.94</td>
             </tr>
             <tr>
               <td>HashMap (3M ops, SplitMix64)</td>
               <td>Rust 1.96.0 (std::HashMap)</td>
-              <td class="num">175.37</td>
-              <td class="num">219.03</td>
-              <td class="num">225.78</td>
-              <td class="num">299.91</td>
+              <td class="num">118.93</td>
+              <td class="num">129.69</td>
+              <td class="num">136.11</td>
+              <td class="num">178.44</td>
             </tr>
             <tr>
-              <td>ZeroPack POD (2M × 32B = 64MB)</td>
-              <td class="win">Nim 2.2.12 (ZeroPack)</td>
-              <td class="num win">12.52</td>
-              <td class="num win">13.69</td>
-              <td class="num win">13.47</td>
-              <td class="num win">13.96</td>
+              <td>HashMap (3M ops, SplitMix64)</td>
+              <td>Nim 2.2.12 (FastMap 16B SSE2)</td>
+              <td class="num">160.90</td>
+              <td class="num">184.79</td>
+              <td class="num">183.91</td>
+              <td class="num">209.85</td>
             </tr>
             <tr>
-              <td>ZeroPack POD (2M × 32B = 64MB)</td>
-              <td>Rust 1.96.0 (Vec + copy_nonoverlapping)</td>
-              <td class="num">38.63</td>
-              <td class="num">54.73</td>
-              <td class="num">50.80</td>
-              <td class="num">60.78</td>
+              <td>ZeroPack POD (fresh, 64MB)</td>
+              <td class="win">Nim 2.2.12 (packBin fresh seq)</td>
+              <td class="num win">12.96</td>
+              <td class="num win">14.01</td>
+              <td class="num win">14.03</td>
+              <td class="num win">15.66</td>
+            </tr>
+            <tr>
+              <td>ZeroPack POD (fresh, 64MB)</td>
+              <td>Rust 1.96.0 (fresh Vec — VirtualAlloc/Free)</td>
+              <td class="num">50.53</td>
+              <td class="num">52.02</td>
+              <td class="num">52.16</td>
+              <td class="num">56.73</td>
+            </tr>
+            <tr>
+              <td>ZeroPack POD (reused buf, 64MB)</td>
+              <td class="win">Nim 2.2.12 (writeBin/readBin reused)</td>
+              <td class="num win">12.44</td>
+              <td class="num win">13.56</td>
+              <td class="num win">13.50</td>
+              <td class="num win">14.49</td>
+            </tr>
+            <tr>
+              <td>ZeroPack POD (reused buf, 64MB)</td>
+              <td>Rust 1.96.0 (reused Vec)</td>
+              <td class="num">12.81</td>
+              <td class="num">14.61</td>
+              <td class="num">15.78</td>
+              <td class="num">22.91</td>
             </tr>
             <tr>
               <td>SimdScan 8-Way (25M i64, 1T)</td>
               <td class="win">Nim 2.2.12 (algx/simdscan)</td>
-              <td class="num win">38.66</td>
-              <td class="num win">39.78</td>
-              <td class="num win">40.10</td>
-              <td class="num win">43.85</td>
+              <td class="num win">34.88</td>
+              <td class="num win">35.32</td>
+              <td class="num win">36.19</td>
+              <td class="num win">43.91</td>
             </tr>
             <tr>
               <td>SimdScan 8-Way (25M i64, 1T)</td>
               <td>Rust 1.96.0 (8-Way unsafe)</td>
-              <td class="num">40.80</td>
-              <td class="num">43.20</td>
+              <td class="num">41.71</td>
               <td class="num">43.71</td>
-              <td class="num">47.98</td>
+              <td class="num">43.94</td>
+              <td class="num">47.73</td>
             </tr>
           </tbody>
         </table>

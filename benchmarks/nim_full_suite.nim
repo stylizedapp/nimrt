@@ -153,7 +153,28 @@ proc main() =
       if run >= WarmupRuns:
         samples.add(ms)
 
-    printStats("[3] ZeroPack POD (2M x 32B = 64MB)", samples, &"bytes={byteLen}, hash={byteHash:#x}, chk={verifyId}")
+    printStats("[3a] ZeroPack POD (fresh seq, 64MB)", samples, &"bytes={byteLen}, hash={byteHash:#x}, chk={verifyId}")
+
+    let totalBytes = 4 + P * sizeof(VoxelPacket)
+    var reusedBytes = newSeq[byte](totalBytes)
+    var reusedOut = newSeq[VoxelPacket](P)
+    var reusedSamples = newSeqOfCap[float](BenchRuns)
+    var reusedHash = 0'u64
+    var reusedChk = 0'i64
+    for run in 0 ..< (WarmupRuns + BenchRuns):
+      var vRun {.volatile.} = run
+      if vRun < 0: packets[0].pad = 1'u32
+      let t0 = getMonoTime()
+      var wOff = 0
+      writeBin(reusedBytes, wOff, packets)
+      var rOff = 0
+      readBin(reusedBytes, rOff, reusedOut)
+      let ms = (getMonoTime() - t0).inMicroseconds.float / 1000.0
+      reusedChk = reusedOut[P - 1].entityId + int64(reusedOut[P - 1].chunkZ)
+      reusedHash = reusedHash xor hashBytesSample(reusedBytes)
+      if run >= WarmupRuns:
+        reusedSamples.add(ms)
+    printStats("[3b] ZeroPack POD (reused buf, 64MB)", reusedSamples, &"bytes={reusedBytes.len}, hash={reusedHash:#x}, chk={reusedChk}")
 
   # ---------------------------------------------------------------------------
   # 4. Векторная аналитика 25 000 000 int64 (8-way DotProduct + Branchless Filter)

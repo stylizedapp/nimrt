@@ -196,10 +196,10 @@ nim c -r apps/html_desktop/src/main.nim --file path/to/your_file.html
 
 | Задача | Реализация | Медиана | Среднее | Итог |
 | :--- | :--- | :---: | :---: | :---: |
-| **UltraSort** (10M `int64`, 4 потока) | **Nim (`algx/ultrasort`)**<br>Rust (`ultra_sort_rust`) | **71.43 мс**<br>88.60 мс | **71.75 мс**<br>88.26 мс | Nim быстрее на ~24% |
-| **ZeroPack POD** (2M × 32B = 64 МБ) | **Nim (`algx/zeropack`)**<br>Rust (`Vec` + `copy_nonoverlapping`) | **13.69 мс**<br>54.73 мс | **13.47 мс**<br>50.80 мс | Nim быстрее в 3.8 раза |
-| **SimdScan 8-Way** (25M `int64`, 1 поток) | **Nim (`algx/simdscan`)**<br>Rust (`8-Way unsafe SIMD`) | **39.78 мс**<br>43.20 мс | **40.10 мс**<br>43.71 мс | Nim быстрее на ~8% |
-| **HashMap** (3M операций, `SplitMix64`) | Rust (`hashbrown`)<br>**Nim (`FastMap`, 16B SSE2)**<br>Rust (`std::HashMap`) | 134.20 мс<br>**168.02 мс**<br>219.03 мс | 135.10 мс<br>**168.74 мс**<br>225.78 мс | Nim быстрее `std::HashMap` на 30%, но уступает `hashbrown` ~20% |
+| **UltraSort** (10M `int64`, 4 потока) | **Nim (`algx/ultrasort`)**<br>Rust (`ultra_sort_rust`) | **66.61 мс**<br>79.72 мс | **68.77 мс**<br>82.41 мс | Nim быстрее на ~20% |
+| **ZeroPack POD (reused buf)** (2M × 32B = 64 МБ) | **Nim (`algx/zeropack` reused)**<br>Rust (`reused Vec` + `copy_nonoverlapping`) | **13.56 мс**<br>14.61 мс | **13.50 мс**<br>15.78 мс | Честный паритет (`fresh Vec` в Rust: `52.02 мс` из-за MSVC `VirtualAlloc`/`VirtualFree`) |
+| **SimdScan 8-Way** (25M `int64`, 1 поток) | **Nim (`algx/simdscan`)**<br>Rust (`8-Way unsafe SIMD`) | **35.32 мс**<br>43.71 мс | **36.19 мс**<br>43.94 мс | Nim быстрее на ~24% |
+| **HashMap** (3M операций, `SplitMix64`) | Rust (`RustFastMap`)<br>Rust (`std::HashMap`)<br>**Nim (`FastMap`, 16B SSE2)** | 124.48 мс<br>129.69 мс<br>**184.79 мс** | 124.52 мс<br>136.11 мс<br>**183.91 мс** | Rust (`hashbrown` / `std::HashMap`) быстрее `FastMap` на ~1.42–1.48× |
 
 ---
 
