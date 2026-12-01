@@ -31,7 +31,7 @@ const
     "ul", "ol", "li",
     "p", "span", "h1", "h2", "h3", "h4", "h5", "h6",
     "label", "strong", "b", "em", "i", "code", "pre", "a",
-    "button", "input", "textarea", "hr", "br"
+    "button", "input", "textarea", "select", "option", "hr", "br"
   ]
 
   ParsedOnlyHtmlTags* = [
@@ -302,3 +302,44 @@ proc buildHtmlCssManifestJson*(): string {.raises: [].} =
   result.add("    \"noExternalNetwork\": true\n")
   result.add("  }\n")
   result.add("}\n")
+
+proc joinBackticked(items: openArray[string]): string {.raises: [].} =
+  if items.len == 0:
+    return "—"
+  for i in 0 ..< items.len:
+    if i > 0:
+      result.add(", ")
+    result.add("`" & items[i] & "`")
+
+proc formatHtmlCssCompatTable*(
+  tagsSup, tagsParsed, tagsUnsup: openArray[string],
+  attrsSup, attrsParsed, attrsUnsup: openArray[string],
+  selsSup, selsParsed, selsUnsup: openArray[string],
+  propsSup, propsParsed, propsUnsup: openArray[string],
+  evSup, evUnsup: openArray[string],
+  engineVersion: string = ManifestEngineVersion,
+  zeroJsDefault: bool = true,
+  noExternalNetwork: bool = true,
+  maxInstancesPerFrame: int = ManifestMaxInstancesPerFrame
+): string {.raises: [].} =
+  ## Renders the Russian Markdown compatibility table deterministically from manifest lists.
+  result = "| Категория | Поддерживается (`supported`) | Только парсинг (`parsedOnly`) | Не поддерживается (`unsupported`) |\n"
+  result.add("| :--- | :--- | :--- | :--- |\n")
+  result.add("| **HTML-теги** | " & joinBackticked(tagsSup) & " | " & joinBackticked(tagsParsed) & " | " & joinBackticked(tagsUnsup) & " |\n")
+  result.add("| **Атрибуты** | " & joinBackticked(attrsSup) & " | " & joinBackticked(attrsParsed) & " | " & joinBackticked(attrsUnsup) & " |\n")
+  result.add("| **CSS-селекторы** | " & joinBackticked(selsSup) & " | " & joinBackticked(selsParsed) & " | " & joinBackticked(selsUnsup) & " |\n")
+  result.add("| **CSS-свойства** | " & joinBackticked(propsSup) & " | " & joinBackticked(propsParsed) & " | " & joinBackticked(propsUnsup) & " |\n")
+  result.add("| **События** | " & joinBackticked(evSup) & " | — | " & joinBackticked(evUnsup) & " |\n")
+  result.add("\n")
+  result.add("> Сгенерировано из [`docs/html_css_manifest.json`](docs/html_css_manifest.json) (`nimui-html-css` v" & engineVersion &
+    ", `zeroJsDefault=" & $zeroJsDefault & "`, `noExternalNetwork=" & $noExternalNetwork &
+    "`, `maxInstancesPerFrame=" & $maxInstancesPerFrame & "`). Для QuickJS opt-in (`allowJs = true`): 8MB RAM, 512KB стек, 250k инструкций, `<script data-caps=\"dom,timers,nim,console\">`.\n")
+
+proc buildHtmlCssCompatTable*(): string {.raises: [].} =
+  formatHtmlCssCompatTable(
+    SupportedHtmlTags, ParsedOnlyHtmlTags, UnsupportedHtmlTags,
+    SupportedHtmlAttributes, ParsedOnlyHtmlAttributes, UnsupportedHtmlAttributes,
+    SupportedCssSelectors, ParsedOnlyCssSelectors, UnsupportedCssSelectors,
+    SupportedCssProperties, ParsedOnlyCssProperties, UnsupportedCssProperties,
+    SupportedEvents, UnsupportedEvents
+  )

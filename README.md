@@ -254,14 +254,17 @@ nimrt/
 <details>
 <summary><b>Список поддерживаемых HTML-тегов, селекторов и CSS-свойств</b></summary>
 
-| Категория | Поддерживается в NimUI MVP v0.1.0 | Не поддерживается / Ограничения |
-| :--- | :--- | :--- |
-| **HTML-теги** | `div`, `section`, `header`, `footer`, `nav`, `main`, `aside`, `article`, `h1`–`h3`, `p`, `span`, `label`, `strong`, `em`, `a`, `button`, `input` (`text`/`hidden`), `textarea`, `select`/`option`, `ul`/`ol`/`li`, `table`/`tr`/`td`, `img`, `svg` (viewBox), `br`, `hr`. | `form`, сложные инпуты (`date`, `color`), `video`, `audio`, `<canvas>`, `iframe`. |
-| **CSS-селекторы** | `*`, тег (`div`), `#id`, `.class`, комбинированные (`div.card`), потомки (`.a .b`, `.a > .b`), псевдоклассы `:root`, `:hover`, `:active`, `:focus`, `:disabled`, `@media`. | `:nth-child()`, `:has()`, псевдоэлементы `::before`/`::after`. |
-| **Раскладка (Layout)** | `display` (`flex`, `block`, `inline`, `none`), `flex-direction`, `flex-wrap`, `justify-content`, `align-items`, `align-self`, `flex-grow`, `flex-shrink`, `flex-basis`, `width`/`height` (`px`, `%`), `min/max-width/height`, `margin` (+ `auto`), `padding`, `gap`, `position`, `z-index`, `overflow`. | CSS Grid, `float`, табличный layout. |
-| **Стили и эффекты** | `color`, `background`, `linear-gradient(...)`, hex/rgb/rgba/hsl/hsla, `opacity`, `box-shadow`, `border`, `border-radius`, `font-size`, `font-weight`, `font-family`, `line-height`, `cursor`, `transition`. | `@keyframes`, CSS-фильтры (`blur`, `drop-shadow`), `transform-3d`. |
-| **Реактивность (`data-*`)** | `data-click`, `data-text` / `data-bind`, `data-model` (для `<input>`), `data-input`. | Drag&Drop события. |
-| **JavaScript (QuickJS)** | Opt-in (`allowJs = true`). Лимиты: 8MB RAM, 512KB стек, 250k инструкций; запрет `eval`/`with`/`__proto__`; права `<script data-caps="dom,timers,nim,console">`. | Node.js модули, npm-пакеты, прямой доступ к ФС или сокетам из JS. |
+<!-- BEGIN:HTML_CSS_COMPAT_TABLE -->
+| Категория | Поддерживается (`supported`) | Только парсинг (`parsedOnly`) | Не поддерживается (`unsupported`) |
+| :--- | :--- | :--- | :--- |
+| **HTML-теги** | `html`, `head`, `body`, `style`, `div`, `section`, `main`, `header`, `footer`, `nav`, `aside`, `article`, `form`, `ul`, `ol`, `li`, `p`, `span`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `label`, `strong`, `b`, `em`, `i`, `code`, `pre`, `a`, `button`, `input`, `textarea`, `select`, `option`, `hr`, `br` | `title`, `meta`, `link`, `img`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `small` | `canvas`, `svg`, `iframe`, `video`, `audio`, `object`, `embed`, `script` |
+| **Атрибуты** | `id`, `class`, `style`, `type`, `placeholder`, `value`, `disabled`, `readonly`, `data-bind-text`, `data-bind-input`, `data-on-click`, `data-on-input`, `data-caps` | `href`, `src`, `alt`, `title`, `name`, `for`, `role`, `tabindex`, `aria-label`, `data-*` | `on*`, `javascript: (href/src/action/formaction)` |
+| **CSS-селекторы** | `*`, `tag`, `.class`, `#id`, `A B (descendant)`, `A > B (direct-child)`, `:hover`, `:active`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`, `:root` | `@media (min-width, max-width, prefers-color-scheme)` | `:has()`, `:is()`, `:where()`, `:nth-child()`, `:first-child`, `:last-child`, `::before`, `::after`, `[attr]`, `A + B`, `A ~ B` |
+| **CSS-свойства** | `display (block|flex|inline|inline-block|none)`, `flex-direction`, `justify-content`, `align-items`, `align-self`, `flex`, `flex-grow`, `flex-basis`, `gap`, `row-gap`, `column-gap`, `width`, `height`, `min-width`, `max-width`, `min-height`, `max-height`, `padding`, `padding-top`, `padding-right`, `padding-bottom`, `padding-left`, `margin`, `margin-top`, `margin-right`, `margin-bottom`, `margin-left`, `color`, `background`, `background-color`, `background-image`, `opacity`, `border`, `border-width`, `border-color`, `border-style`, `border-top`, `border-right`, `border-bottom`, `border-left`, `border-radius`, `box-shadow`, `font-size`, `text-align`, `overflow`, `overflow-y`, `z-index`, `--* (custom properties)`, `var()` | `position`, `top`, `right`, `bottom`, `left`, `flex-wrap`, `flex-shrink`, `font-weight`, `font-family`, `line-height`, `cursor`, `text-overflow`, `white-space`, `list-style`, `list-style-type`, `transition`, `transition-property`, `transition-duration`, `transition-timing-function`, `transition-delay`, `box-sizing` | `display:grid`, `display:inline-grid`, `grid`, `grid-template-columns`, `grid-template-rows`, `grid-template-areas`, `grid-column`, `grid-row`, `grid-area`, `grid-auto-flow`, `float`, `clear`, `transform`, `animation`, `filter`, `backdrop-filter`, `clip-path` |
+| **События** | `data-on-click`, `data-on-input`, `click (QuickJS opt-in)`, `input (QuickJS opt-in)` | — | `onclick (inline)`, `oninput (inline)`, `onload (inline)`, `on* (inline HTML attributes)` |
+
+> Сгенерировано из [`docs/html_css_manifest.json`](docs/html_css_manifest.json) (`nimui-html-css` v0.1.0, `zeroJsDefault=true`, `noExternalNetwork=true`, `maxInstancesPerFrame=16384`). Для QuickJS opt-in (`allowJs = true`): 8MB RAM, 512KB стек, 250k инструкций, `<script data-caps="dom,timers,nim,console">`.
+<!-- END:HTML_CSS_COMPAT_TABLE -->
 
 </details>
 
