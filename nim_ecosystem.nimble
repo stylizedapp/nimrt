@@ -22,6 +22,12 @@ proc ensureQuickJs() =
       exec "powershell -ExecutionPolicy Bypass -File tools/build_quickjs.ps1"
 
 # Tasks
+task guard, "Run anti-shortcut guard script against base branch":
+  when defined(windows):
+    exec "powershell -NoProfile -ExecutionPolicy Bypass -File tools/guard.ps1"
+  else:
+    exec "pwsh -NoProfile -File tools/guard.ps1"
+
 task doctor, "Check Nim, GCC/MinGW, Vulkan driver, QuickJS, fonts, permissions, and cache":
   exec "nim c -r tools/doctor.nim"
 
