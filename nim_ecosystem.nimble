@@ -146,7 +146,7 @@ task bench_wiztree, "Run WizTree engine 1M node benchmark suite":
   exec "nim c -d:danger --opt:speed --mm:orc --threads:on -r benchmarks/bench_wiztree.nim"
 
 task wiztree, "Build and run WizTree CLI":
-  exec "nim c -d:danger --opt:speed apps/wiztree/wiztree.nim"
+  exec "nim c -d:release --opt:speed -o:bin/wiztree.exe -r apps/wiztree/wiztree.nim"
 
 task test_stress, "Run adversarial I/O and filesystem walk stress tests":
   exec "nim c -r tests/stress_m5_io.nim"
