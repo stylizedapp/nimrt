@@ -11,6 +11,43 @@ env:
   NIM_VERSION: '2.2.12'
 
 jobs:
+  guard:
+    name: Anti-Shortcut Guard (from base branch)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run guard.ps1 from main/base branch
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "pull_request") {
+            $baseRef = "origin/${{ github.base_ref }}"
+            git fetch origin "${{ github.base_ref }}" --depth=1
+            $guardTmp = Join-Path $env:RUNNER_TEMP "guard.ps1"
+            git show "${baseRef}:tools/guard.ps1" | Set-Content -Path $guardTmp -Encoding utf8
+            pwsh -NoProfile -File $guardTmp -Base $baseRef
+          } else {
+            git fetch origin main --depth=1
+            $guardTmp = Join-Path $env:RUNNER_TEMP "guard.ps1"
+            $hasMainGuard = $false
+            try {
+              $mainGuard = git show "origin/main:tools/guard.ps1" 2>$null
+              if ($LASTEXITCODE -eq 0 -and $mainGuard) {
+                $mainGuard | Set-Content -Path $guardTmp -Encoding utf8
+                $hasMainGuard = $true
+              }
+            } catch {}
+            if ($hasMainGuard) {
+              pwsh -NoProfile -File $guardTmp -Base "origin/main"
+            } else {
+              pwsh -NoProfile -File tools/guard.ps1 -Base "origin/main"
+            }
+          }
+
   test:
     name: Build & Test (Windows)
     runs-on: windows-latest

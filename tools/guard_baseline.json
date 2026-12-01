@@ -1,0 +1,7 @@
+{
+  "unreferencedTests": {
+    "test_algx_checked.nim": "Pending A1: connect to nimble test_all and remove from allowlist",
+    "test_component_sdk.nim": "Pending A1: connect to nimble test_all and remove from allowlist",
+    "test_leak_check.nim": "Pending A1: connect to nimble test_all and remove from allowlist"
+  }
+}
