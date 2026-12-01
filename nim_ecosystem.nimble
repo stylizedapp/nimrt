@@ -59,6 +59,7 @@ task test, "Run the automated core ecosystem test suite":
   exec "nim c -r tests/test_ironclad_mft.nim"
   exec "nim c -r tests/test_ironclad_async_iocp.nim"
   exec "nim c -r tests/test_ironclad_signals.nim"
+  exec "nim c -r tests/test_app_paths.nim"
 
 task test_signals, "Run Ironclad Signals reactive engine test suite":
   exec "nim c -r tests/test_ironclad_signals.nim"
@@ -171,6 +172,7 @@ task test_all, "Run ALL ecosystem, UI, QuickJS, showcase, compiler, and disconne
   exec "nim c -r tests/test_ironclad_mft.nim"
   exec "nim c -r tests/test_ironclad_async_iocp.nim"
   exec "nim c -r tests/test_ironclad_signals.nim"
+  exec "nim c -r tests/test_app_paths.nim"
 
   # CoreX / AlgX / Win32 / M5 / Workstealing unit & stress tests
   exec "nim c -d:release -r tests/test_concurrency.nim"
